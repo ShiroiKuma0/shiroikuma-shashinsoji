@@ -1,0 +1,27 @@
+白い熊 写真掃除 carries these works of others:
+
+DINOv2 (ViT-S/14), Meta AI Research — Apache License 2.0 (DINOv2-Apache-2.0.txt).
+  app/src/main/assets/dinov2-small-int8.onnx is the model "facebook/dinov2-small", converted to
+  ONNX and quantised to 8 bits by the "onnx-community" project on Hugging Face
+  (onnx-community/dinov2-small, file onnx/model_int8.onnx), unchanged here. It tells the app how
+  alike two photos look.
+
+ONNX Runtime, Microsoft Corporation — MIT License (ONNXRuntime-MIT.txt).
+  The library the model runs in (com.microsoft.onnxruntime:onnxruntime-android), taken as it is
+  published.
+
+YOLOX-Nano, Megvii Inc. — Apache License 2.0 (YOLOX-Apache-2.0.txt).
+  app/src/main/assets/yolox-nano.onnx is "yolox_nano.onnx" of the release 0.1.1rc0 of
+  Megvii-BaseDetection/YOLOX, unchanged here. It finds people and animals in a photo, so that
+  sharpness can be judged where they are.
+
+YuNet, Shiqi Yu and others (OpenCV Zoo) — MIT License (YuNet-MIT.txt).
+  app/src/main/assets/yunet.onnx is "face_detection_yunet_2023mar.onnx" of opencv/opencv_zoo,
+  unchanged here. It finds the faces of the people in a photo.
+
+MediaPipe and its Face Landmarker model, Google LLC — Apache License 2.0
+(MediaPipe-Apache-2.0.txt).
+  The library com.google.mediapipe:tasks-vision, taken as it is published, and
+  app/src/main/assets/face-landmarker.task, the model "face_landmarker" (float16) as Google
+  publishes it, unchanged here. Together they say whether the eyes of a face are closed or
+  lowered and whether it smiles.

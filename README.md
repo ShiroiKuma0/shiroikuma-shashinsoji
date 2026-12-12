@@ -1,0 +1,54 @@
+<div align="center">
+
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png" width="120" alt="白い熊 写真掃除 icon" />
+
+# 白い熊 写真掃除
+
+**Cleans up directories of photos in which the same scene was shot many times — for Android, in black and yellow.**
+
+**📥 Latest release: [`0.0.0+012`](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases/latest)** — [all releases »](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases)
+
+</div>
+
+---
+
+Dogs at play, a sky at dusk: twenty shots, of which two are worth keeping. 白い熊 写真掃除 reads a
+directory, puts shots of the same scene into bundles, proposes which photos of each bundle to
+keep, and says why. It is written from scratch, in Kotlin and Jetpack Compose.
+
+## What it does
+
+- **Photos stay where they are**, and nothing leaves the phone: the app has no network
+  permission, and every model runs on the phone.
+- **Bundles of the same pose.** Photos are compared within a series, by what the scene looks
+  like to a model (DINOv2) and by when they were taken. By default only retakes of the same
+  pose are put together; whole events as one bundle are a switch. A bundle can be split or
+  merged by hand, and what was done by hand stays.
+- **A proposal with its reasons.** Within a bundle every photo is compared with the best one:
+  sharpness, exposure, grain and size. The explanation names only what was measured.
+- **Sharpness where it matters.** Where a bundle shows an animal or a person (YOLOX-Nano),
+  sharpness is measured on it; elsewhere on the part that stands out. The sharpest candidates
+  get a closer look at a larger size.
+- **Faces.** Of people the app reads whether eyes are closed or lowered and how much a face
+  smiles (YuNet, MediaPipe Face Landmarker). It never claims to know where someone looks.
+- **Same files and empty photos.** Files that are the same byte for byte — also across
+  directories read before — are a bundle of their own, and so are photos that show nothing.
+- **Review tools.** All proposals in one list, with the clear ones cleaned in one go; two
+  photos side by side with linked zoom; a strip of the judged part of every photo.
+- **Learning from corrections.** When proposals are changed by hand, the app shifts how much
+  sharpness, exposure, grain and size count. It can be switched off, and forgotten.
+- **A quarantine instead of deletion.** What is cleaned away moves into a hidden directory on
+  the same storage and can be brought back until the quarantine is purged.
+- **Moving pictures and videos are left alone.**
+- **Japanese, English and Czech**, and every colour settable on the app’s UI page.
+
+## Building
+
+`JAVA_HOME=<JDK 21> ./gradlew assembleRelease` — signing reads a `keystore.properties` that is
+not part of the repository. `./gradlew testDebugUnitTest` runs the unit tests.
+
+## Licence
+
+GPL-3.0-or-later. See `LICENSE`. The four models and the libraries they run in — DINOv2,
+YOLOX-Nano, YuNet and MediaPipe’s Face Landmarker; ONNX Runtime and MediaPipe Tasks — are named
+in `licenses/NOTICE.txt`.
