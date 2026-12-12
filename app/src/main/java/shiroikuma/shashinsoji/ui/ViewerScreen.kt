@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.toggleable
@@ -101,9 +102,15 @@ fun ViewerScreen(bundle: Bundle, start: Int, onBack: () -> Unit, onCompare: (Int
                 userScrollEnabled = scale == 1f, key = { order[it.coerceIn(0, order.lastIndex)].shot.path }, beyondViewportPageCount = 1,
             ) { index ->
                 val photo = order.getOrNull(index) ?: return@HorizontalPager
-                // Enlarged, the photo is read again finer.
-                PhotoImage(photo.shot.path, (max(w, h) * if (scale > 1.5f) 2.5f else 1f).toInt(),
-                    Modifier.fillMaxSize().graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y }, crop = false)
+                // Only the photo in view is enlarged, and each stays within its own page: the
+                // neighbours are laid out beside it and would otherwise be drawn over it. The
+                // arrows turn the page while enlarged, and the next photo takes the enlargement over.
+                val shown = index == state.currentPage
+                Box(Modifier.fillMaxSize().clipToBounds()) {
+                    // Enlarged, the photo is read again finer.
+                    PhotoImage(photo.shot.path, (max(w, h) * if (shown && scale > 1.5f) 2.5f else 1f).toInt(),
+                        Modifier.fillMaxSize().graphicsLayer { if (shown) { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y } }, crop = false)
+                }
             }
         }
         SkDivider()

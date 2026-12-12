@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.0+013 — 2026-12-12
+
+### 白い熊 写真掃除
+
+- Viewer: an enlarged photo is no longer covered by its neighbours. The photos before and after
+  it were enlarged with it and drawn over it from the side; now only the photo in view is
+  enlarged, and each stays within its own page.
+
 ## 0.0.0+012 — 2026-12-12
 
 ### 白い熊 写真掃除
