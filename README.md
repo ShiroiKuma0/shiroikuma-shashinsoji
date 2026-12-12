@@ -6,7 +6,7 @@
 
 **Cleans up directories of photos in which the same scene was shot many times — for Android, in black and yellow.**
 
-**📥 Latest release: [`0.0.0+012`](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases/latest)** — [all releases »](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases)
+**📥 Latest release: [`0.0.0+013`](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases/latest)** — [all releases »](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases)
 
 </div>
 
