@@ -6,7 +6,7 @@
 
 **Cleans up directories of photos in which the same scene was shot many times — for Android, in black and yellow.**
 
-**📥 Latest release: [`0.0.0+013`](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases/latest)** — [all releases »](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases)
+**📥 Latest release: [`0.1.0+002`](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases/latest)** — [all releases »](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases)
 
 </div>
 
@@ -22,8 +22,9 @@ keep, and says why. It is written from scratch, in Kotlin and Jetpack Compose.
   permission, and every model runs on the phone.
 - **Bundles of the same pose.** Photos are compared within a series, by what the scene looks
   like to a model (DINOv2) and by when they were taken. By default only retakes of the same
-  pose are put together; whole events as one bundle are a switch. A bundle can be split or
-  merged by hand, and what was done by hand stays.
+  pose are put together; whole events as one bundle are a switch. A bundle can be split — the
+  app proposes the parts, and photos are viewed and moved between them first — or merged with
+  others after looking through them, and what was done by hand stays.
 - **A proposal with its reasons.** Within a bundle every photo is compared with the best one:
   sharpness, exposure, grain and size. The explanation names only what was measured.
 - **Sharpness where it matters.** Where a bundle shows an animal or a person (YOLOX-Nano),
