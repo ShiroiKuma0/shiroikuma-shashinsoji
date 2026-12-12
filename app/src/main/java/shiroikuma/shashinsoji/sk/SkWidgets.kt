@@ -8,6 +8,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,6 +100,8 @@ fun SkPill(
     enabled: Boolean = true,
     fillWidth: Boolean = false,
     textSize: TextUnit = SkUi.size(SkSize.LABEL_SIZE).sp,
+    /** What a long press does — it also works while the pill is not [enabled], so that it can say what the pill is for. */
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val ink = SkUi.color(if (destructive) SkRole.PILL_DESTRUCTIVE else SkRole.PILL_TEXT)
@@ -110,7 +113,10 @@ fun SkPill(
             .clip(shape)
             .background(SkUi.color(SkRole.PILL_GROUND))
             .skPillFrame(main, frame, shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .then(
+                if (onLongClick == null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                else Modifier.combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = { if (enabled) onClick() }),
+            )
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

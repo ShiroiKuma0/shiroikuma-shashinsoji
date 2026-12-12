@@ -35,7 +35,7 @@ before starting a stage. `CHANGELOG-shiroikuma.md` says what each build brought.
 ## Version and build
 
 - `gradle.properties` holds `APP_VERSION` (ours; it changes only when 白い熊 authorises it, never
-  with a stage of the plan — every build up to and including the first release is `0.0.0`),
+  with a stage of the plan — 0.1.0 since 2026-12-13),
   `BUILD_NUMBER` (the `+NNN`, back to 0 whenever `APP_VERSION` rises) and `FORK_VERSION_CODE` (a
   plain number, one higher per build, never reset).
 - Build, sign, copy to `~/tmp` and raise the counters:
@@ -55,9 +55,9 @@ before starting a stage. `CHANGELOG-shiroikuma.md` says what each build brought.
 | --- | --- |
 | `core` | what is measured in a photo (`Measure`), how photos become bundles (`Grouping`), where a photo's animals and people are and how sharp (`Subjects`), the part judged where there are none — the middle half, set by measuring (`Salient`), how a bundle is judged and its keepers chosen (`Ranking`), what the corrections teach about the weights (`Learning`); pure Kotlin, unit-tested |
 | `data` | `Store`: what was measured, the directories read before, what the quarantine holds, the corrections made by hand (SQLite, `soji.db`). `AppState`: the settings of bundling and judging |
-| `scan` | `Scanner`: listing a directory and measuring what is new in it. `Looker`: the model that says what a scene looks like. `Finder`: the model that finds animals and people. `Copies`: files that are the same byte for byte. `Closer`: the closer look at the sharpest candidates of a bundle, at a larger size. It also has the faces read, by `FaceReader`: the two models that find faces and say whether eyes are closed or lowered and how much a face smiles. `ScanService`: the foreground service a reading runs in — of one directory, or of all on the list one after the other |
+| `scan` | `Scanner`: listing a directory and measuring what is new in it. `Looker`: the model that says what a scene looks like. `Finder`: the model that finds animals and people. `Copies`: files that are the same byte for byte. `Closer`: the closer look at the sharpest candidates of a bundle, at a larger size. It also has the faces read, by `FaceReader`: the two models that find faces and say whether eyes are closed or lowered and how much a face smiles. `ScanService`: the foreground service a reading runs in |
 | `files` | `Access`: the “all files access” and the storages. `Quarantine`: moving photos away, bringing them back, purging |
-| `ui` | `Desk` (the open directory and its bundles), the screens — home and directory chooser, bundles, all proposals in one list, a bundle, the viewer, two photos compared, the quarantine, the report —, the wording of the explanations (`Words`), the picture loader, the section “Cleaning” of the UI page |
+| `ui` | `Desk` (the open directory and its bundles), the screens — home and directory chooser, bundles, all proposals in one list, a bundle, its split as proposed, merging it with others, the viewer, two photos compared, the quarantine, the report —, the dialog that says what a control does (`Hint`), the wording of the explanations (`Words`), the picture loader, the section “Cleaning” of the UI page |
 | `sk` | the theme: colour roles, sizes, fonts, pills, switches, dialogs, menus, rows, the UI page, Export / Import, app language (from 白い熊 百万瞬間) |
 | `diag` | diagnostics: the index trace (readings) and the work trace (bundling, quarantine), each behind a switch that is off by default |
 
@@ -86,7 +86,16 @@ before starting a stage. `CHANGELOG-shiroikuma.md` says what each build brought.
 - **Moving pictures and videos are left alone**: counted, never bundled, never proposed.
 - **A photo is measured once.** Its row in `soji.db` is good while the file keeps its size and
   its time of change; raise `Store.MEASURE` whenever what is measured, or how, changes.
-- **A bundle that was gone through is not shown again** until a new photo joins it (`FLAG_SETTLED`).
+- **What was gone through is not shown again** until a photo joins it that the app first saw
+  afterwards (`FLAG_SETTLED`, columns `seen` and `settled`, `Grouping.unsettled`). “Show what
+  was gone through” in the ⋮ of the bundles screen lifts that until the directory is closed
+  (`Desk.again`); “Forget what was gone through” does so for good.
+- **Splitting proposes, the hand decides**: `Grouping.finer` orders the photos of one bundle by
+  look, by where the animal or person stands and by time; its weights are no bounds of bundling
+  and say nothing about what belongs in a bundle. Where someone looks is not measured.
+- **Every control of a screen says what it does on a long press** (`Hint`, `IconPill(help =)`,
+  `SkPill(onLongClick = hint(…))`): a control added to a screen gets its `help_…` string in
+  all three languages.
 - **What was put together or taken apart by hand stays** (table `byhand`): those photos are not
   compared again, whatever the strictness, until it is undone from the strictness dialog.
 - **The model never decides alone whether the app works**: where it cannot be loaded or run, the

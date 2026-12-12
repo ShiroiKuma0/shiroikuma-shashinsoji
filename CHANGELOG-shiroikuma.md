@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.1.0+002 — 2026-12-13
+
+### 白い熊 写真掃除
+
+- Removed: “Read all directories” on the home screen, and “Read again” in the ⋮ of the bundles
+  screen. A directory is read anew every time it is opened — only new and changed photos are
+  measured —, so neither did anything that opening it does not do.
+
+## 0.1.0+001 — 2026-12-13
+
+### 白い熊 写真掃除
+
+- Bundles screen: every cover says when the bundle's first photo was taken.
+- Bundles screen, new icon beside the filters, **“Order and groups”**: the bundles are ordered
+  by what there is to gain (as before), the oldest first or the newest first, and can be
+  grouped by year, month or day. A group has a heading with its name, how many bundles it
+  holds and what they free; a tap folds it. Groups follow one another by time — the newest
+  first unless the oldest is asked for first. “Next bundle” and “Bundle N of M” follow the
+  same order. Both choices are remembered.
+
+## 0.1.0+000 — 2026-12-13
+
+### 白い熊 写真掃除
+
+- The version is 0.1.0; the build counter starts again at +000.
+- **A long press says what a control does.** Every icon button, every button of a screen, the
+  filter chips, the keep-or-clean marks on a photo and the “Keep this photo” switch open a
+  dialog with the control's name and what it does. On the icons that used to open the UI page
+  on a long press — review, strictness and ⋮ — that dialog has a button that leads there.
+  Buttons inside dialogs have none: the dialog says what they do.
+- **Splitting a bundle proposes the parts.** The split icon no longer asks which photos to take
+  out: it looks at the bundle more finely — how unlike the photos look, where the animal or the
+  person stands in the picture and how large, and how long after one another they were taken —
+  and opens a screen with the parts it proposes, each with all of its photos. “−” and “+” cut
+  the bundle into fewer or more parts, a tap opens a photo, the mark in a photo's corner moves
+  it to another part or to one of its own, and only “Split into N” makes the parts bundles. A
+  photo alone in its part stands alone afterwards. Where someone looks is not measured, so it
+  is not what the parts are made by.
+- **Merging shows the bundles first.** The merge icon opens a screen with the twelve bundles
+  nearest in time, each with all of its photos in a row; a tap opens a photo. Several bundles
+  can be marked and merged into the open one at once.
+- **What was gone through stays gone through.** A photo that was kept when its bundle was gone
+  through used to come back as soon as the bundles were made anew and it fell in with photos
+  that had not been gone through yet. Now it comes back only with a photo the app has not seen
+  before: the app writes down when it first measured a photo and when a photo was gone through
+  (database version 8; what was gone through before this build counts as gone through now).
+- **Bundles screen, ⋮:** “Show what was gone through” proposes everything again until the
+  directory is closed, and changes nothing that is remembered; “Forget what was gone through”
+  does so for good, for the open directory, behind a warning.
+
 ## 0.0.0+013 — 2026-12-12
 
 ### 白い熊 写真掃除

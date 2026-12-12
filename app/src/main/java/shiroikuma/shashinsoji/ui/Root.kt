@@ -23,6 +23,15 @@ object Nav {
     /** The photo the comparison was opened at, as its place in the open bundle; null while it is closed. */
     var compare by mutableStateOf<Int?>(null)
 
+    /** The open bundle is being split: what is proposed, and what was changed in it. */
+    var split by mutableStateOf<SplitPlan?>(null)
+
+    /** The open bundle is being merged with others: which ones are marked. */
+    var merge by mutableStateOf<MergePlan?>(null)
+
+    /** A photo of another bundle that is being looked at before merging: that bundle's key, and the photo's place in it. */
+    var peek by mutableStateOf<Pair<String, Int>?>(null)
+
     /** The list of all proposals is open. */
     var review by mutableStateOf(false)
 
@@ -42,6 +51,11 @@ fun Root(onOpenUi: () -> Unit) {
     LaunchedEffect(Desk.directory) { Nav.review = false; Nav.compare = null }
     val open = Desk.bundles.firstOrNull { it.key == Nav.bundle }
     val viewer = Nav.viewer
+    // Splitting and merging belong to the bundle they were opened in.
+    val split = Nav.split?.takeIf { it.bundle === open }
+    val merge = Nav.merge?.takeIf { it.bundle === open }
+    val peeked = if (merge == null) null else Nav.peek?.let { (key, at) -> Desk.bundles.firstOrNull { it.key == key }?.let { it to at } }
+    LaunchedEffect(open) { if (Nav.split?.bundle !== open) Nav.split = null; if (Nav.merge?.bundle !== open) { Nav.merge = null; Nav.peek = null } }
     when {
         Nav.quarantine -> {
             BackHandler { Nav.quarantine = false }
@@ -56,6 +70,10 @@ fun Root(onOpenUi: () -> Unit) {
             DirectoryChooser(onCancel = { Nav.choosing = false }) { Nav.choosing = false; Desk.open(context, it) }
         }
         Desk.directory == null -> HomeScreen(onOpenUi = onOpenUi)
+        peeked != null -> {
+            BackHandler { Nav.peek = null }
+            ViewerScreen(peeked.first, peeked.second, onBack = { Nav.peek = null })
+        }
         open != null && viewer != null && Nav.compare != null -> {
             BackHandler { Nav.compare = null }
             CompareScreen(open, Nav.compare ?: 0, onBack = { Nav.compare = null })
@@ -63,6 +81,14 @@ fun Root(onOpenUi: () -> Unit) {
         open != null && viewer != null -> {
             BackHandler { Nav.viewer = null }
             ViewerScreen(open, viewer, onBack = { Nav.viewer = null }, onCompare = { Nav.compare = it })
+        }
+        open != null && split != null -> {
+            BackHandler { Nav.split = null }
+            SplitScreen(split, onBack = { Nav.split = null })
+        }
+        open != null && merge != null -> {
+            BackHandler { Nav.merge = null }
+            MergeScreen(merge, onBack = { Nav.merge = null })
         }
         open != null -> {
             BackHandler { Nav.bundle = null }
@@ -77,4 +103,5 @@ fun Root(onOpenUi: () -> Unit) {
             BundlesScreen(onOpenUi = onOpenUi, onBack = { Desk.close(context) })
         }
     }
+    HintHost()
 }

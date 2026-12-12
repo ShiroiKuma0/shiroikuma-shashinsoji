@@ -87,7 +87,7 @@ fun ReviewScreen(onBack: () -> Unit) {
                     }
                     LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                         itemsIndexed(bundle.order, key = { _, r -> r.shot.path }) { index, rated ->
-                            Box(Modifier.size(SkUi.dp(SkSize.COVER_WIDTH) * 0.8f)) { Cell(bundle, rated, null, onOpen = { Nav.bundle = bundle.key; Nav.viewer = index }) }
+                            Box(Modifier.size(SkUi.dp(SkSize.COVER_WIDTH) * 0.8f)) { Cell(bundle, rated, onOpen = { Nav.bundle = bundle.key; Nav.viewer = index }) }
                         }
                     }
                 }
@@ -96,8 +96,8 @@ fun ReviewScreen(onBack: () -> Unit) {
         }
         SkDivider()
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SkPill(stringResource(R.string.review_clean_sure, sure.sumOf { it.doomed.size }, SkBackup.humanSize(sure.sumOf { it.gain })), main = true, destructive = sure.isNotEmpty(), icon = Icons.Rounded.CleaningServices, enabled = sure.isNotEmpty() && !working) { asking = sure }
-            SkPill(stringResource(R.string.review_clean_all, open.sumOf { it.doomed.size }, SkBackup.humanSize(open.sumOf { it.gain })), destructive = open.isNotEmpty(), icon = Icons.Rounded.CleaningServices, enabled = open.isNotEmpty() && !working) { asking = open }
+            SkPill(stringResource(R.string.review_clean_sure, sure.sumOf { it.doomed.size }, SkBackup.humanSize(sure.sumOf { it.gain })), main = true, destructive = sure.isNotEmpty(), icon = Icons.Rounded.CleaningServices, enabled = sure.isNotEmpty() && !working, onLongClick = hint(stringResource(R.string.filter_sure), stringResource(R.string.help_review_sure))) { asking = sure }
+            SkPill(stringResource(R.string.review_clean_all, open.sumOf { it.doomed.size }, SkBackup.humanSize(open.sumOf { it.gain })), destructive = open.isNotEmpty(), icon = Icons.Rounded.CleaningServices, enabled = open.isNotEmpty() && !working, onLongClick = hint(stringResource(R.string.filter_all), stringResource(R.string.help_review_all))) { asking = open }
         }
     }
 

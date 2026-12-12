@@ -35,7 +35,12 @@ import shiroikuma.shashinsoji.diag.Diag
 class Progress(val directory: String, val done: Int, val total: Int)
 
 /** What a scan found: the photos that are judged, and what is left alone. */
-class Found(val directory: String, val shots: List<Shot>, val settled: Set<String>, val moving: Int, val videos: Int, val unreadable: Int)
+class Found(
+    val directory: String, val shots: List<Shot>,
+    /** The photos that were gone through, and when. */
+    val settled: Map<String, Long>,
+    /** When the app first measured each photo. */
+    val seen: Map<String, Long>, val moving: Int, val videos: Int, val unreadable: Int)
 
 /**
  * Reads a directory: lists its photos, and measures every one that was not measured before. A
@@ -94,8 +99,11 @@ object Scanner {
                 val measured = coroutineScope {
                     batch.map { f -> async(measuring) { read(context.applicationContext, f).also { progress = Progress(directory, done.incrementAndGet(), photos.size) } } }.awaitAll()
                 }
-                store.put(measured)
-                measured.forEach { rows[it.shot.path] = it }
+                // First seen now: a photo that joins a bundle gone through earlier brings it back.
+                val now = System.currentTimeMillis()
+                val stamped = measured.map { Row(it.shot, it.modified, it.flags, now) }
+                store.put(stamped)
+                stamped.forEach { rows[it.shot.path] = it }
             }
         } catch (e: CancellationException) {
             Diag.index(context, "scan stopped: ${done.get()} of ${photos.size} photos read, ${System.currentTimeMillis() - started} ms")
@@ -106,7 +114,7 @@ object Scanner {
         val judged = rows.values.filter { it.flags and (FLAG_PROTECTED or FLAG_UNREADABLE) == 0 }
         val shots = judged.map { it.shot }
         Diag.index(context, "scan: ${photos.size} photos, ${fresh.size} newly measured, ${rows.values.count { it.flags and FLAG_PROTECTED != 0 }} moving pictures, $videos videos, ${rows.values.count { it.flags and FLAG_UNREADABLE != 0 }} unreadable, below=$below, model=${!Looker.failed}, finder=${!Finder.failed}, ${System.currentTimeMillis() - started} ms")
-        Found(directory, shots, judged.filter { it.flags and FLAG_SETTLED != 0 }.map { it.shot.path }.toSet(), rows.values.count { it.flags and FLAG_PROTECTED != 0 }, videos, rows.values.count { it.flags and FLAG_UNREADABLE != 0 })
+        Found(directory, shots, judged.filter { it.flags and FLAG_SETTLED != 0 }.associate { it.shot.path to it.settledAt }, judged.associate { it.shot.path to it.seen }, rows.values.count { it.flags and FLAG_PROTECTED != 0 }, videos, rows.values.count { it.flags and FLAG_UNREADABLE != 0 })
     }
 
     private val empty = Measured(0, FloatArray(0), FloatArray(0), 0f, 0f, 0f, 0f, 0f)

@@ -61,7 +61,121 @@ class GroupRule(
     }
 }
 
+/**
+ * A bundle taken apart more finely: its shots in the order they were taken, and the order in
+ * which they would join again, the nearest first. It is cut into as many parts as are asked for.
+ */
+class Parts(val shots: List<Shot>, private val joins: List<IntArray>, private val heights: FloatArray) {
+    /** Into how many parts the bundle falls most naturally: where the next joining would reach farthest beyond the last. */
+    val proposed: Int = run {
+        val n = shots.size
+        if (n < 2) return@run n
+        var best = 2
+        var widest = -1f
+        for (count in 2..minOf(n, MOST)) {
+            // Cut into [count] parts, the joinings up to n − count are done; the next one is left undone.
+            val undone = heights[n - count]
+            val done = if (n - count - 1 >= 0) heights[n - count - 1] else 0f
+            if (undone - done > widest) { widest = undone - done; best = count }
+        }
+        best
+    }
+
+    /** The bundle as [count] parts, each in the order its photos were taken, the earliest part first. */
+    fun cut(count: Int): List<List<Shot>> {
+        val n = shots.size
+        val root = IntArray(n) { it }
+        fun find(i: Int): Int { var at = i; while (root[at] != at) at = root[at]; return at }
+        for (i in 0 until (n - count.coerceIn(1, maxOf(n, 1))).coerceAtLeast(0)) root[find(joins[i][1])] = find(joins[i][0])
+        return shots.indices.groupBy { find(it) }.values.map { part -> part.map { shots[it] } }.sortedBy { it.first().taken }
+    }
+
+    companion object {
+        /** No more parts than this are proposed; more can be asked for. */
+        const val MOST = 8
+    }
+}
+
 object Grouping {
+    /**
+     * How far apart two shots of one bundle are, for taking it apart more finely: how unlike they
+     * look, how differently their animals and people stand in the picture, and how long after one
+     * another they were taken. It only orders the photos of a bundle against each other — what
+     * belongs in a bundle at all is [apartness] — and what it proposes is changed by hand.
+     */
+    fun finerApart(a: Shot, b: Shot): Float {
+        val look = apartness(a, b, GroupRule())
+        val time = minOf(kotlin.math.abs(a.taken - b.taken) / 60_000f, 1f)
+        return look + placed(a.measured.subjects, b.measured.subjects) + 0.3f * time
+    }
+
+    /** How differently the animals and the people of two photos stand in their pictures: 0 for the same place and size. */
+    private fun placed(a: FloatArray, b: FloatArray): Float {
+        if (a.size != Subjects.SIZE || b.size != Subjects.SIZE) return 0f
+        var sum = 0f
+        var kinds = 0
+        Kind.entries.forEach { kind ->
+            val inA = Subjects.has(a, kind)
+            val inB = Subjects.has(b, kind)
+            if (!inA && !inB) return@forEach
+            kinds++
+            if (inA != inB) { sum += 0.5f; return@forEach }
+            val o = kind.ordinal * 5
+            val centre = kotlin.math.abs((a[o] + a[o + 2]) - (b[o] + b[o + 2])) / 2 + kotlin.math.abs((a[o + 1] + a[o + 3]) - (b[o + 1] + b[o + 3])) / 2
+            val size = kotlin.math.abs((a[o + 2] - a[o]) - (b[o + 2] - b[o])) + kotlin.math.abs((a[o + 3] - a[o + 1]) - (b[o + 3] - b[o + 1]))
+            sum += centre + size
+        }
+        return if (kinds == 0) 0f else sum / kinds
+    }
+
+    /** [shots], a bundle, as the order in which its photos would join by [finerApart], the nearest on average first. */
+    fun finer(shots: List<Shot>): Parts {
+        val sorted = shots.sortedWith(compareBy({ it.taken }, { it.path }))
+        val n = sorted.size
+        val distance = Array(n) { FloatArray(n) }
+        for (i in 0 until n) for (j in i + 1 until n) {
+            val d = finerApart(sorted[i], sorted[j])
+            distance[i][j] = d; distance[j][i] = d
+        }
+        val size = IntArray(n) { 1 }
+        val joins = ArrayList<IntArray>()
+        val heights = ArrayList<Float>()
+        repeat(n - 1) {
+            var best = Float.MAX_VALUE
+            var a = -1
+            var b = -1
+            for (i in 0 until n) {
+                if (size[i] == 0) continue
+                for (j in i + 1 until n) if (size[j] != 0 && distance[i][j] < best) { best = distance[i][j]; a = i; b = j }
+            }
+            for (k in 0 until n) {
+                if (k == a || k == b || size[k] == 0) continue
+                val d = (distance[a][k] * size[a] + distance[b][k] * size[b]) / (size[a] + size[b])
+                distance[a][k] = d; distance[k][a] = d
+            }
+            size[a] += size[b]
+            size[b] = 0
+            joins += intArrayOf(a, b)
+            heights += best
+        }
+        return Parts(sorted, joins, heights.toFloatArray())
+    }
+
+    /**
+     * [groups] without what was gone through: a photo that was gone through at [settled] stays in
+     * its group only where a photo joined that the app first saw ([seen]) after that. A group in
+     * which nothing is new is no bundle, and neither is one of which a single photo is left.
+     */
+    fun unsettled(groups: List<List<Shot>>, settled: Map<String, Long>, seen: Map<String, Long>): List<List<Shot>> {
+        if (settled.isEmpty()) return groups
+        return groups.mapNotNull { group ->
+            val open = group.filter { it.path !in settled }
+            if (open.isEmpty()) return@mapNotNull null
+            val newest = open.maxOf { seen[it.path] ?: 0L }
+            group.filter { val at = settled[it.path]; at == null || newest > at }.takeIf { it.size >= 2 }
+        }
+    }
+
     /** A session larger than this is cut at its longest pauses, so that comparing every pair stays quick. */
     private const val SESSION_MAX = 400
 

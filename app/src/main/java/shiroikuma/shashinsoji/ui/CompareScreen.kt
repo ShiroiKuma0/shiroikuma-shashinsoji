@@ -2,6 +2,7 @@ package shiroikuma.shashinsoji.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -106,12 +107,13 @@ fun CompareScreen(bundle: Bundle, start: Int, onBack: () -> Unit) {
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun Half(bundle: Bundle, rated: Rated, total: Int, modifier: Modifier, scale: Float, offset: Offset, onStep: (Int) -> Unit) {
     val keep = bundle.keeps(rated)
     val note = SkUi.size(SkSize.NOTE_SIZE).sp
     Column(modifier) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (total > 2) IconPill(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.viewer_previous)) { onStep(-1) }
+            if (total > 2) IconPill(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.viewer_previous), help = stringResource(R.string.help_compare_step)) { onStep(-1) }
             Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
                 Text(File(rated.shot.path).name, color = SkUi.color(SkRole.VIEWER_COUNT), fontSize = note, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -121,10 +123,10 @@ private fun Half(bundle: Bundle, rated: Rated, total: Int, modifier: Modifier, s
                 )
             }
             val mark = SkUi.color(if (keep) SkRole.KEEP_MARK else SkRole.REJECT_MARK)
-            Box(Modifier.padding(3.dp).size(40.dp).clip(CircleShape).border(1.25.dp, mark, CircleShape).clickable { bundle.toggle(rated) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.padding(3.dp).size(40.dp).clip(CircleShape).border(1.25.dp, mark, CircleShape).combinedClickable(onLongClick = hint(stringResource(if (keep) R.string.bundle_mark_keep else R.string.bundle_mark_clean), stringResource(R.string.help_mark))) { bundle.toggle(rated) }, contentAlignment = Alignment.Center) {
                 Icon(if (keep) Icons.Rounded.Check else Icons.Rounded.Close, stringResource(if (keep) R.string.bundle_mark_keep else R.string.bundle_mark_clean), tint = mark, modifier = Modifier.size(24.dp))
             }
-            if (total > 2) IconPill(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.viewer_next)) { onStep(1) }
+            if (total > 2) IconPill(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.viewer_next), help = stringResource(R.string.help_compare_step)) { onStep(1) }
         }
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
             // Enlarged, the photo is read again finer.

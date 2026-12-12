@@ -3,6 +3,7 @@ package shiroikuma.shashinsoji.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
@@ -40,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,7 +58,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import shiroikuma.shashinsoji.core.Grouping
 import shiroikuma.shashinsoji.R
 import shiroikuma.shashinsoji.core.Rated
 import shiroikuma.shashinsoji.data.AppState
@@ -84,10 +87,8 @@ fun BundleScreen(bundle: Bundle, onBack: () -> Unit, onOpenPhoto: (Int) -> Unit)
     var asking by remember { mutableStateOf(false) }
     var working by remember { mutableStateOf(false) }
     var why by rememberSaveable { mutableStateOf(true) }
-    var splitting by remember(bundle.key) { mutableStateOf(false) }
-    val picked = remember(bundle.key) { mutableStateListOf<String>() }
-    var merging by remember(bundle.key) { mutableStateOf(false) }
-    val waiting = Desk.bundles.filter { it.doomed.isNotEmpty() || it === bundle }
+    // The bundles follow one another as the overview shows them.
+    val waiting = arranged(Desk.bundles.filter { it.doomed.isNotEmpty() || it === bundle }).flatMap { it.bundles }
     val place = waiting.indexOf(bundle)
     val next = waiting.getOrNull(place + 1) ?: waiting.getOrNull(place - 1)
     val order = bundle.order
@@ -113,9 +114,12 @@ fun BundleScreen(bundle: Bundle, onBack: () -> Unit, onOpenPhoto: (Int) -> Unit)
 
     Column(Modifier.fillMaxSize()) {
         TopBar(stringResource(R.string.bundle_title, place + 1, waiting.size), Words.span(bundle.from, bundle.to), onBack = onBack) {
-            if (scene) IconPill(Icons.AutoMirrored.Rounded.CallSplit, stringResource(R.string.bundle_split), tint = if (splitting) SkRole.PICK_MARK else SkRole.ICON_BUTTON) { splitting = !splitting; picked.clear() }
-            if (scene) IconPill(Icons.AutoMirrored.Rounded.CallMerge, stringResource(R.string.bundle_merge)) { merging = true }
-            if (next != null) IconPill(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.bundle_next)) { Nav.viewer = null; Nav.bundle = next.key }
+            if (scene) IconPill(Icons.AutoMirrored.Rounded.CallSplit, stringResource(R.string.bundle_split), help = stringResource(R.string.help_split)) {
+                // The finer look at the bundle is taken off the main thread; the screen opens with what it proposes.
+                if (!working) { working = true; scope.launch { Nav.split = SplitPlan(bundle, withContext(Dispatchers.Default) { Grouping.finer(bundle.shots) }); working = false } }
+            }
+            if (scene) IconPill(Icons.AutoMirrored.Rounded.CallMerge, stringResource(R.string.bundle_merge), help = stringResource(R.string.help_merge)) { Nav.merge = MergePlan(bundle) }
+            if (next != null) IconPill(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.bundle_next), help = stringResource(R.string.help_next_bundle)) { Nav.viewer = null; Nav.bundle = next.key }
         }
         SkDivider()
         val gap = SkUi.dp(SkSize.THUMB_GAP)
@@ -170,41 +174,24 @@ fun BundleScreen(bundle: Bundle, onBack: () -> Unit, onOpenPhoto: (Int) -> Unit)
                     androidx.compose.foundation.lazy.LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                         order.forEachIndexed { index, rated ->
                             val part = parts[rated.shot.path] ?: return@forEachIndexed
-                            item(key = rated.shot.path) { PartCell(bundle, rated, part) { if (!splitting) onOpenPhoto(index) } }
+                            item(key = rated.shot.path) { PartCell(bundle, rated, part) { onOpenPhoto(index) } }
                         }
                     }
                 }
             }
             itemsIndexed(order, key = { _, r -> r.shot.path }) { index, rated ->
-                val path = rated.shot.path
-                Cell(bundle, rated, if (splitting) path in picked else null, onOpen = { if (!splitting) onOpenPhoto(index) else if (path in picked) picked.remove(path) else picked.add(path) })
+                Cell(bundle, rated, onOpen = { onOpenPhoto(index) })
             }
         }
         SkDivider()
-        if (splitting) {
-            Text(stringResource(R.string.split_note), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note, modifier = Modifier.padding(horizontal = 14.dp).padding(top = 6.dp))
-            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SkPill(stringResource(R.string.sk_cancel), enabled = !working) { splitting = false; picked.clear() }
-                SkPill(stringResource(R.string.split_do, picked.size), main = true, icon = Icons.AutoMirrored.Rounded.CallSplit, iconTint = SkUi.color(SkRole.ICON_SHARE), enabled = !working && picked.isNotEmpty() && picked.size < bundle.shots.size) {
-                    working = true
-                    scope.launch {
-                        val rest = Desk.split(context.applicationContext, bundle, picked.toSet())
-                        working = false
-                        SkToast.show(context.getString(R.string.toast_split))
-                        Nav.viewer = null
-                        Nav.bundle = rest?.key
-                    }
-                }
-            }
-        } else
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (bundle.sort != shiroikuma.shashinsoji.core.Sort.JUNK) Row(verticalAlignment = Alignment.CenterVertically) {
-                IconPill(Icons.Rounded.Remove, stringResource(R.string.bundle_keep_fewer)) { bundle.keep(bundle.keepCount - 1) }
+                IconPill(Icons.Rounded.Remove, stringResource(R.string.bundle_keep_fewer), help = stringResource(R.string.help_keep_fewer)) { bundle.keep(bundle.keepCount - 1) }
                 Text(stringResource(R.string.bundle_keep, bundle.keepCount), color = SkUi.color(SkRole.TEXT_BODY), fontSize = label, modifier = Modifier.padding(horizontal = 6.dp))
-                IconPill(Icons.Rounded.Add, stringResource(R.string.bundle_keep_more)) { bundle.keep(bundle.keepCount + 1) }
+                IconPill(Icons.Rounded.Add, stringResource(R.string.bundle_keep_more), help = stringResource(R.string.help_keep_more)) { bundle.keep(bundle.keepCount + 1) }
             }
             Box(Modifier.align(Alignment.CenterVertically)) {
-                SkPill(stringResource(R.string.bundle_keep_all), icon = Icons.Rounded.DoneAll, iconTint = SkUi.color(SkRole.ICON_CALL), enabled = !working) {
+                SkPill(stringResource(R.string.bundle_keep_all), icon = Icons.Rounded.DoneAll, iconTint = SkUi.color(SkRole.ICON_CALL), enabled = !working, onLongClick = hint(stringResource(R.string.bundle_keep_all), stringResource(R.string.help_keep_all))) {
                     order.forEach { if (!bundle.keeps(it)) bundle.toggle(it) }
                     finish()
                 }
@@ -213,40 +200,8 @@ fun BundleScreen(bundle: Bundle, onBack: () -> Unit, onOpenPhoto: (Int) -> Unit)
                 SkPill(
                     if (doomed.isEmpty()) stringResource(R.string.bundle_nothing) else stringResource(R.string.bundle_clean, doomed.size, SkBackup.humanSize(bundle.gain)),
                     main = true, destructive = doomed.isNotEmpty(), icon = Icons.Rounded.CleaningServices, enabled = doomed.isNotEmpty() && !working,
+                    onLongClick = hint(stringResource(R.string.dialog_clean_confirm), stringResource(R.string.help_clean)),
                 ) { asking = true }
-            }
-        }
-    }
-
-    if (merging) {
-        val others = Desk.bundles.filter { it !== bundle && it.sort == shiroikuma.shashinsoji.core.Sort.SCENE }.sortedBy { kotlin.math.abs(it.from - bundle.from) }.take(8)
-        SkDialog(
-            onDismiss = { merging = false }, title = stringResource(R.string.merge_title), icon = Icons.AutoMirrored.Rounded.CallMerge, iconTint = SkUi.color(SkRole.ICON_SHARE),
-            buttons = { SkPill(stringResource(R.string.sk_cancel)) { merging = false } },
-        ) {
-            if (others.isEmpty()) Text(stringResource(R.string.merge_none))
-            others.forEach { other ->
-                Row(
-                    Modifier.fillMaxWidth().clickable(enabled = !working) {
-                        working = true
-                        merging = false
-                        scope.launch {
-                            val made = Desk.merge(context.applicationContext, bundle, other)
-                            working = false
-                            SkToast.show(context.getString(R.string.toast_merged))
-                            Nav.viewer = null
-                            Nav.bundle = made?.key
-                        }
-                    }.padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    PhotoImage(other.shots.first().path, 160, Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)))
-                    Column(Modifier.padding(start = 10.dp).weight(1f)) {
-                        Text(pluralStringResource(R.plurals.chooser_photos, other.shots.size, other.shots.size), color = SkUi.color(SkRole.LIST_PRIMARY), fontSize = label)
-                        Text(Words.span(other.from, other.to), color = SkUi.color(SkRole.LIST_SECONDARY), fontSize = note)
-                    }
-                    Text("›", color = SkUi.color(SkRole.LIST_PRIMARY), fontSize = label, fontWeight = FontWeight.Bold)
-                }
             }
         }
     }
@@ -283,7 +238,8 @@ private fun PartCell(bundle: Bundle, rated: Rated, part: FloatArray, onOpen: () 
 }
 
 @Composable
-internal fun Cell(bundle: Bundle, rated: Rated, picked: Boolean?, onOpen: () -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+internal fun Cell(bundle: Bundle, rated: Rated, onOpen: () -> Unit) {
     val keep = bundle.keeps(rated)
     val frame = SkUi.dp(SkSize.KEEP_FRAME)
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).clickable(onClick = onOpen)) {
@@ -296,20 +252,10 @@ internal fun Cell(bundle: Bundle, rated: Rated, picked: Boolean?, onOpen: () -> 
                 modifier = Modifier.align(Alignment.BottomStart).padding(frame + 2.dp).clip(RoundedCornerShape(6.dp)).background(SkUi.color(SkRole.TAG_GROUND)).padding(horizontal = 5.dp, vertical = 1.dp),
             )
         }
-        if (picked != null) {
-            // While a bundle is being split, a tap picks a photo; what happens to it is not changed here.
-            val pick = SkUi.color(SkRole.PICK_MARK)
-            if (picked) {
-                Box(Modifier.fillMaxSize().border(maxOf(frame, 3.dp), pick))
-                Box(Modifier.align(Alignment.TopEnd).padding(frame + 3.dp).size(34.dp).clip(CircleShape).background(SkUi.color(SkRole.TAG_GROUND)).border(1.25.dp, pick, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Rounded.CallSplit, null, tint = pick, modifier = Modifier.size(22.dp))
-                }
-            }
-            return@BoxWithConstraints
-        }
         val mark = SkUi.color(if (keep) SkRole.KEEP_MARK else SkRole.REJECT_MARK)
         Box(
-            Modifier.align(Alignment.TopEnd).padding(frame + 3.dp).size(34.dp).clip(CircleShape).background(SkUi.color(SkRole.TAG_GROUND)).border(1.25.dp, mark, CircleShape).clickable { bundle.toggle(rated) },
+            Modifier.align(Alignment.TopEnd).padding(frame + 3.dp).size(34.dp).clip(CircleShape).background(SkUi.color(SkRole.TAG_GROUND)).border(1.25.dp, mark, CircleShape)
+                .combinedClickable(onLongClick = hint(stringResource(if (keep) R.string.bundle_mark_keep else R.string.bundle_mark_clean), stringResource(R.string.help_mark))) { bundle.toggle(rated) },
             contentAlignment = Alignment.Center,
         ) { Icon(if (keep) Icons.Rounded.Check else Icons.Rounded.Close, stringResource(if (keep) R.string.bundle_mark_keep else R.string.bundle_mark_clean), tint = mark, modifier = Modifier.size(22.dp)) }
     }

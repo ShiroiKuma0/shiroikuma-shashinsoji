@@ -127,6 +127,39 @@ class CoreTest {
         return FloatArray(8) { out[it] / length }
     }
 
+    @Test fun aBundleFallsApartWhereItsPhotosAreFarthestFromEachOther() {
+        fun look(angle: Float) = FloatArray(4).also { it[0] = kotlin.math.cos(angle); it[1] = kotlin.math.sin(angle) }
+        // Three poses: two of four shots each, taken a minute apart, and one shot alone.
+        val shots = (0 until 4).map { seen("a$it", it * 1_000L, 5, look(0.02f * it)) } +
+            (0 until 4).map { seen("b$it", 60_000L + it * 1_000L, 5, look(0.5f + 0.02f * it)) } + seen("c", 120_000L, 5, look(1.0f))
+        val parts = Grouping.finer(shots)
+        assertEquals(3, parts.proposed)
+        assertEquals(listOf(4, 4, 1), parts.cut(3).map { it.size })
+        assertEquals(listOf("a0", "a1", "a2", "a3"), parts.cut(3).first().map { it.path })
+        assertEquals(1, parts.cut(1).size)
+        assertEquals(9, parts.cut(9).size)
+        assertEquals(2, parts.cut(2).size)
+    }
+
+    @Test fun whereTheAnimalStandsTellsPosesApart() {
+        fun dog(name: String, left: Float) = Shot(name, 1_000_000, 0, 4000, 3000, 0, Measure.of(scene(5), FloatArray(0), Subjects.none.also { it[0] = left; it[1] = 0.2f; it[2] = left + 0.3f; it[3] = 0.8f; it[4] = 100f }))
+        val parts = Grouping.finer(listOf(dog("l1", 0.05f), dog("l2", 0.06f), dog("r1", 0.6f), dog("r2", 0.62f)))
+        assertEquals(2, parts.proposed)
+        assertEquals(listOf(setOf("l1", "l2"), setOf("r1", "r2")), parts.cut(2).map { part -> part.map { it.path }.toSet() }.sortedBy { it.first() })
+    }
+
+    @Test fun whatWasGoneThroughComesBackOnlyWithANewPhoto() {
+        val a = seen("a", 0, 5, FloatArray(0)); val b = seen("b", 1, 5, FloatArray(0)); val c = seen("c", 2, 5, FloatArray(0)); val d = seen("d", 3, 5, FloatArray(0))
+        val known = mapOf("a" to 10L, "b" to 10L, "c" to 10L, "d" to 10L)
+        // All gone through: no bundle.
+        assertEquals(0, Grouping.unsettled(listOf(listOf(a, b)), mapOf("a" to 50L, "b" to 50L), known).size)
+        // Photos that were there when the others were gone through do not bring them back.
+        assertEquals(listOf(listOf("c", "d")), Grouping.unsettled(listOf(listOf(a, b, c, d)), mapOf("a" to 50L, "b" to 50L), known).map { g -> g.map { it.path } })
+        assertEquals(0, Grouping.unsettled(listOf(listOf(a, b, c)), mapOf("a" to 50L, "b" to 50L), known).size)
+        // A photo first seen afterwards does.
+        assertEquals(listOf(listOf("a", "b", "c")), Grouping.unsettled(listOf(listOf(a, b, c)), mapOf("a" to 50L, "b" to 50L), known + ("c" to 60L)).map { g -> g.map { it.path } })
+    }
+
     private fun seen(name: String, taken: Long, seed: Int, look: FloatArray) = Shot(name, 1_000_000, taken, 4000, 3000, 0, Measure.of(scene(seed), look))
 
     @Test fun shrinkingKeepsTheMeanColour() {

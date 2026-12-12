@@ -71,14 +71,14 @@ import shiroikuma.shashinsoji.sk.SkUi
 import shiroikuma.shashinsoji.sk.ToggleRow
 import shiroikuma.shashinsoji.sk.skCardFrame
 
-/** The ⋮ of a screen: the quarantine and the UI page, and — where a directory is open — reading it again. */
+/** The ⋮ of a screen: what the screen adds of its own ([more]), the quarantine and the UI page. */
 @Composable
-fun MoreMenu(onOpenUi: () -> Unit, onRescan: (() -> Unit)? = null) {
+fun MoreMenu(onOpenUi: () -> Unit, more: @Composable androidx.compose.foundation.layout.ColumnScope.(close: () -> Unit) -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconPill(Icons.Rounded.MoreVert, stringResource(R.string.menu_more), onLongClick = onOpenUi) { open = true }
+        IconPill(Icons.Rounded.MoreVert, stringResource(R.string.menu_more), help = stringResource(R.string.help_more), onOpenUi = onOpenUi) { open = true }
         SkMenu(open, onDismiss = { open = false }) {
-            if (onRescan != null) SkMenuItem(stringResource(R.string.menu_rescan), { open = false; onRescan() }, icon = Icons.Rounded.Refresh, tint = SkRole.ICON_CALL)
+            more { open = false }
             SkMenuItem(stringResource(R.string.quarantine_title), { open = false; Nav.quarantine = true }, icon = Icons.Rounded.Inventory2, tint = SkRole.ICON_SHARE, opens = true)
             SkMenuItem(stringResource(R.string.sk_ui_title), { open = false; onOpenUi() }, icon = Icons.Rounded.Tune, tint = SkRole.ICON_VIEW, opens = true)
         }
@@ -102,27 +102,12 @@ fun HomeScreen(onOpenUi: () -> Unit) {
             if (!granted) {
                 Text(stringResource(R.string.home_access_note), color = SkUi.color(SkRole.TEXT_UNSET), fontSize = note)
                 Spacer(Modifier.height(8.dp))
-                SkPill(stringResource(R.string.home_access_grant), main = true, opens = true, icon = Icons.Rounded.Key, iconTint = SkUi.color(SkRole.ICON_BLOCK)) { Access.ask(context) }
+                SkPill(stringResource(R.string.home_access_grant), main = true, opens = true, icon = Icons.Rounded.Key, iconTint = SkUi.color(SkRole.ICON_BLOCK), onLongClick = hint(stringResource(R.string.home_access_grant), stringResource(R.string.help_access))) { Access.ask(context) }
             } else {
-                SkPill(stringResource(R.string.home_choose), main = true, opens = true, icon = Icons.Rounded.FolderOpen, iconTint = SkUi.color(SkRole.ICON_VIEW)) { Nav.choosing = true }
-                val run = Desk.run
-                val readable = places.filter { File(it.path).isDirectory }.map { it.path }
-                if (run != null) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.run_at, run.at, run.of, File(run.path).name), color = SkUi.color(SkRole.TEXT_BODY), fontSize = label)
-                    val closer = Desk.looking
-                    val progress = closer?.let { shiroikuma.shashinsoji.scan.Progress(run.path, it.first, it.second) } ?: Scanner.progress
-                    Text(progress?.let { stringResource(if (closer != null && Desk.facing) R.string.scan_faces else if (closer != null) R.string.scan_closer else R.string.scan_progress, it.done, it.total) } ?: "…", color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note)
-                    Spacer(Modifier.height(6.dp))
-                    SkPill(stringResource(R.string.scan_stop), icon = Icons.Rounded.Stop, iconTint = SkUi.color(SkRole.ICON_BLOCK)) { shiroikuma.shashinsoji.scan.ScanService.stop(context.applicationContext) }
-                } else if (readable.size >= 2) {
-                    Spacer(Modifier.height(8.dp))
-                    SkPill(stringResource(R.string.run_all), icon = Icons.Rounded.Refresh, iconTint = SkUi.color(SkRole.ICON_CALL)) { shiroikuma.shashinsoji.scan.ScanService.startAll(context.applicationContext, readable) }
-                    Text(stringResource(R.string.run_all_note), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note, modifier = Modifier.padding(top = 2.dp))
-                }
+                SkPill(stringResource(R.string.home_choose), main = true, opens = true, icon = Icons.Rounded.FolderOpen, iconTint = SkUi.color(SkRole.ICON_VIEW), onLongClick = hint(stringResource(R.string.home_choose), stringResource(R.string.help_choose))) { Nav.choosing = true }
                 if (places.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    SkPill(stringResource(R.string.report_title), opens = true, icon = Icons.Rounded.Assessment, iconTint = SkUi.color(SkRole.ICON_VIEW)) { Nav.report = true }
+                    SkPill(stringResource(R.string.report_title), opens = true, icon = Icons.Rounded.Assessment, iconTint = SkUi.color(SkRole.ICON_VIEW), onLongClick = hint(stringResource(R.string.report_title), stringResource(R.string.help_report))) { Nav.report = true }
                 }
             }
             Desk.trouble?.let {
@@ -151,7 +136,7 @@ fun HomeScreen(onOpenUi: () -> Unit) {
                                 color = SkUi.color(if (there) SkRole.LIST_SECONDARY else SkRole.TEXT_UNSET), fontSize = note,
                             )
                         }
-                        IconPill(Icons.Rounded.Close, stringResource(R.string.place_forget), tint = SkRole.ICON_BLOCK) {
+                        IconPill(Icons.Rounded.Close, stringResource(R.string.place_forget), tint = SkRole.ICON_BLOCK, help = stringResource(R.string.help_place_forget)) {
                             Store.of(context).forgetPlace(place.path)
                             Desk.forgotten()
                         }
@@ -209,14 +194,14 @@ fun DirectoryChooser(onCancel: () -> Unit, onPick: (String) -> Unit) {
         ToggleRow(stringResource(R.string.set_below), AppState.bool(AppState.SUBDIRECTORIES, false), level = 0, icon = Icons.Rounded.AccountTree, tint = SkRole.ICON_VIEW) { AppState.set(AppState.SUBDIRECTORIES, it) }
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (here >= 0) pluralStringResource(R.plurals.chooser_photos, here, here) else "…", color = SkUi.color(SkRole.TEXT_NOTE), fontSize = label, modifier = Modifier.weight(1f))
-            SkPill(stringResource(R.string.chooser_use), main = true, icon = Icons.Rounded.FolderOpen) {
+            SkPill(stringResource(R.string.chooser_use), main = true, icon = Icons.Rounded.FolderOpen, onLongClick = hint(stringResource(R.string.chooser_use), stringResource(R.string.help_chooser_use))) {
                 AppState.set(AppState.LAST_PLACE, current.path)
                 onPick(current.path)
             }
         }
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
             val added = stringResource(R.string.chooser_added)
-            SkPill(stringResource(R.string.chooser_add), icon = Icons.AutoMirrored.Rounded.PlaylistAdd, iconTint = SkUi.color(SkRole.ICON_CALL)) {
+            SkPill(stringResource(R.string.chooser_add), icon = Icons.AutoMirrored.Rounded.PlaylistAdd, iconTint = SkUi.color(SkRole.ICON_CALL), onLongClick = hint(stringResource(R.string.chooser_add), stringResource(R.string.help_chooser_add))) {
                 AppState.set(AppState.LAST_PLACE, current.path)
                 Store.of(context).addPlace(current.path)
                 Desk.forgotten()

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Compare
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -57,7 +57,8 @@ import shiroikuma.shashinsoji.sk.SkUi
  * enlargement stays where it is, so that the same spot of two photos is compared.
  */
 @Composable
-fun ViewerScreen(bundle: Bundle, start: Int, onBack: () -> Unit, onCompare: (Int) -> Unit = {}) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun ViewerScreen(bundle: Bundle, start: Int, onBack: () -> Unit, onCompare: ((Int) -> Unit)? = null) {
     val order = remember(bundle, bundle.verdict) { bundle.order }
     if (order.isEmpty()) { onBack(); return }
     val state = rememberPagerState(initialPage = start.coerceIn(0, order.lastIndex)) { order.size }
@@ -69,7 +70,7 @@ fun ViewerScreen(bundle: Bundle, start: Int, onBack: () -> Unit, onCompare: (Int
     val note = SkUi.size(SkSize.NOTE_SIZE).sp
     Column(Modifier.fillMaxSize().background(SkUi.color(SkRole.VIEWER_GROUND))) {
         TopBar("${state.currentPage + 1} / ${order.size}  ·  " + File(rated.shot.path).name, Words.moment(rated.shot.taken) + "  ·  ${rated.shot.width} × ${rated.shot.height}  ·  " + SkBackup.humanSize(rated.shot.bytes), onBack = onBack) {
-            if (order.size > 1) IconPill(androidx.compose.material.icons.Icons.Rounded.Compare, stringResource(R.string.compare_open)) { onCompare(state.currentPage) }
+            if (order.size > 1 && onCompare != null) IconPill(androidx.compose.material.icons.Icons.Rounded.Compare, stringResource(R.string.compare_open), help = stringResource(R.string.help_compare)) { onCompare(state.currentPage) }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp)) {
             Text(stringResource(R.string.viewer_measures, Words.percent(rated.sharpness), Words.percent(rated.exposure), Words.percent(rated.noise)), color = SkUi.color(SkRole.VIEWER_NOTE), fontSize = note)
@@ -115,12 +116,12 @@ fun ViewerScreen(bundle: Bundle, start: Int, onBack: () -> Unit, onCompare: (Int
         }
         SkDivider()
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconPill(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.viewer_previous)) { if (state.currentPage > 0) scope.launch { state.scrollToPage(state.currentPage - 1) } }
-            Row(Modifier.weight(1f).padding(horizontal = 8.dp).toggleable(keep, role = Role.Switch) { bundle.toggle(rated) }, verticalAlignment = Alignment.CenterVertically) {
+            IconPill(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.viewer_previous), help = stringResource(R.string.help_viewer_step)) { if (state.currentPage > 0) scope.launch { state.scrollToPage(state.currentPage - 1) } }
+            Row(Modifier.weight(1f).padding(horizontal = 8.dp).combinedClickable(role = Role.Switch, onLongClick = hint(stringResource(R.string.viewer_keep), stringResource(R.string.help_mark))) { bundle.toggle(rated) }, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.viewer_keep), color = SkUi.color(SkRole.TEXT_BODY), fontSize = SkUi.size(SkSize.LABEL_SIZE).sp, modifier = Modifier.weight(1f).padding(end = 8.dp))
                 SkSwitch(keep, null)
             }
-            IconPill(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.viewer_next)) { if (state.currentPage < order.lastIndex) scope.launch { state.scrollToPage(state.currentPage + 1) } }
+            IconPill(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.viewer_next), help = stringResource(R.string.help_viewer_step)) { if (state.currentPage < order.lastIndex) scope.launch { state.scrollToPage(state.currentPage + 1) } }
         }
     }
 }

@@ -89,8 +89,8 @@ fun QuarantineScreen(onBack: () -> Unit) {
             return@Column
         }
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SkPill(stringResource(R.string.quarantine_restore_all), main = true, icon = Icons.Rounded.SettingsBackupRestore, iconTint = SkUi.color(SkRole.ICON_CALL), enabled = !working && all.isNotEmpty()) { restore(all) }
-            SkPill(stringResource(R.string.quarantine_purge_all), destructive = true, icon = Icons.Rounded.DeleteForever, enabled = !working && all.isNotEmpty()) { purging = all }
+            SkPill(stringResource(R.string.quarantine_restore_all), main = true, icon = Icons.Rounded.SettingsBackupRestore, iconTint = SkUi.color(SkRole.ICON_CALL), enabled = !working && all.isNotEmpty(), onLongClick = hint(stringResource(R.string.quarantine_restore_all), stringResource(R.string.help_restore_all))) { restore(all) }
+            SkPill(stringResource(R.string.quarantine_purge_all), destructive = true, icon = Icons.Rounded.DeleteForever, enabled = !working && all.isNotEmpty(), onLongClick = hint(stringResource(R.string.quarantine_purge_all), stringResource(R.string.help_purge_all))) { purging = all }
         }
         val batches = all.groupBy { it.batch }.toList()
         val thumb = with(LocalDensity.current) { 64.dp.roundToPx() }
@@ -104,8 +104,8 @@ fun QuarantineScreen(onBack: () -> Unit) {
                         photos.take(5).forEach { PhotoImage(it.stored, thumb, Modifier.size(64.dp).clip(RoundedCornerShape(6.dp))) }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SkPill(stringResource(R.string.quarantine_restore), icon = Icons.Rounded.SettingsBackupRestore, iconTint = SkUi.color(SkRole.ICON_CALL), enabled = !working) { restore(photos) }
-                        SkPill(stringResource(R.string.quarantine_purge), destructive = true, icon = Icons.Rounded.DeleteForever, enabled = !working) { purging = photos }
+                        SkPill(stringResource(R.string.quarantine_restore), icon = Icons.Rounded.SettingsBackupRestore, iconTint = SkUi.color(SkRole.ICON_CALL), enabled = !working, onLongClick = hint(stringResource(R.string.quarantine_restore), stringResource(R.string.help_restore))) { restore(photos) }
+                        SkPill(stringResource(R.string.quarantine_purge), destructive = true, icon = Icons.Rounded.DeleteForever, enabled = !working, onLongClick = hint(stringResource(R.string.quarantine_purge), stringResource(R.string.help_purge))) { purging = photos }
                     }
                 }
             }

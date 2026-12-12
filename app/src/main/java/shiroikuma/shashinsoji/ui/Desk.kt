@@ -65,6 +65,21 @@ class Bundle(val shots: List<Shot>, keep: Int, private val closer: Map<String, F
     val to: Long = shots.maxOf { it.taken }
 }
 
+/** Bundles taken in the same year, month or day, under what that time is called; one group without a name where nothing is grouped. */
+class Period(val name: String?, val bundles: List<Bundle>)
+
+/**
+ * [bundles] as the overview shows them, by how it is set: ordered by what there is to gain or by
+ * when they were taken, and grouped by year, month or day. Groups follow one another by time —
+ * the newest first, unless the oldest is asked for first.
+ */
+fun arranged(bundles: List<Bundle>, order: Int = AppState.int(AppState.ORDER), groups: Int = AppState.int(AppState.GROUPS)): List<Period> {
+    val sorted = when (order) { 1 -> bundles.sortedBy { it.from }; 2 -> bundles.sortedByDescending { it.from }; else -> bundles }
+    val pattern = when (groups) { 1 -> "yyyy"; 2 -> "yyyy-MM"; 3 -> "yyyy-MM-dd"; else -> return listOf(Period(null, sorted)) }
+    val named = sorted.groupBy { Words.moment(it.from, pattern) }
+    return (if (order == 1) named.keys.sorted() else named.keys.sortedDescending()).map { Period(it, named.getValue(it)) }
+}
+
 /** The directory that is being worked on: its photos, its bundles, and the reading of it. */
 object Desk {
     var directory by mutableStateOf<String?>(null)
@@ -94,7 +109,12 @@ object Desk {
     fun forgotten() { places++ }
 
     private var shots: List<Shot> = emptyList()
-    private var settled: Set<String> = emptySet()
+    private var settled: Map<String, Long> = emptyMap()
+    private var seen: Map<String, Long> = emptyMap()
+
+    /** What was gone through is proposed again, for as long as this directory stays open. */
+    var again by mutableStateOf(false)
+        private set
     private var byHand: Map<String, String> = emptyMap()
 
     fun open(context: Context, directory: String) {
@@ -103,6 +123,7 @@ object Desk {
         found = null
         shots = emptyList()
         trouble = null
+        again = false
         scanning = true
         ScanService.start(context.applicationContext, directory)
     }
@@ -113,6 +134,7 @@ object Desk {
         bundles = emptyList()
         found = null
         shots = emptyList()
+        again = false
     }
 
     /** What a finished reading brought. */
@@ -120,50 +142,13 @@ object Desk {
         if (result.directory != directory) return
         shots = result.shots
         settled = result.settled
+        seen = result.seen
         byHand = withContext(Dispatchers.IO) { Store.of(context).byHand() }
         found = result
         regroup(context)
         if (result.directory != directory) return
         scanning = false
         withContext(Dispatchers.IO) { Store.of(context).putPlace(Place(result.directory, System.currentTimeMillis(), result.shots.size, bundles.count { it.doomed.isNotEmpty() })) }
-        places++
-    }
-
-    /** Which directory "Read all directories" is at: its place among them, how many there are, and its path. */
-    class Run(val at: Int, val of: Int, val path: String)
-
-    var run by mutableStateOf<Run?>(null)
-        private set
-
-    fun runAt(at: Int, of: Int, path: String) { run = Run(at, of, path) }
-
-    fun runEnded() { run = null; looking = null; facing = false; places++ }
-
-    /**
-     * What a reading brought of a directory that is not open: its bundles are made and judged as
-     * if it were — so that the closer look and the faces are read now and not when it is opened —
-     * and how many of them have something to clean is written down.
-     */
-    suspend fun survey(context: Context, result: Found) {
-        val store = Store.of(context)
-        val tied = withContext(Dispatchers.IO) { store.byHand() }
-        val (junk, sound) = result.shots.partition { Ranking.isJunk(it.measured) }
-        val copies = shiroikuma.shashinsoji.scan.Copies.find(context, sound)
-        val spare = copies.flatMap { set -> set.drop(1).map { it.path } }.toSet()
-        val groups = withContext(Dispatchers.Default) { Grouping.bundles(sound.filter { it.path !in spare }, AppState.rule, tied).filter { group -> group.any { it.path !in result.settled } } }
-        try {
-            val closer = shiroikuma.shashinsoji.scan.Closer.look(context, groups) { done, total -> looking = if (total == 0) null else done to total }
-            facing = true
-            val faces = shiroikuma.shashinsoji.scan.Closer.faces(context, groups) { done, total -> looking = if (total == 0) null else done to total }
-            val keep = AppState.keep
-            val left = withContext(Dispatchers.Default) { groups.count { Bundle(it, keep, closer, faces).doomed.isNotEmpty() } } +
-                copies.count { set -> set.any { it.path !in result.settled } } + (if (junk.any { it.path !in result.settled }) 1 else 0)
-            withContext(Dispatchers.IO) { store.putPlace(Place(result.directory, System.currentTimeMillis(), result.shots.size, left)) }
-            Diag.work(context, "read without opening: ${result.directory}, ${result.shots.size} photos, $left bundles with something to clean")
-        } finally {
-            looking = null
-            facing = false
-        }
         places++
     }
 
@@ -183,15 +168,16 @@ object Desk {
         val before = bundles.associateBy { it.key }
         val keep = AppState.keep
         val rule = AppState.rule
-        val gone = settled
+        val gone = if (again) emptyMap() else settled
+        val known = seen
         val tied = byHand
         // What shows nothing is in no bundle of a scene; of files that are the same, one is.
         val (junk, sound) = all.partition { Ranking.isJunk(it.measured) }
         val copies = if (context == null) emptyList() else shiroikuma.shashinsoji.scan.Copies.find(context.applicationContext, sound)
         val spare = copies.flatMap { set -> set.drop(1).map { it.path } }.toSet()
         val groups = withContext(Dispatchers.Default) {
-            // A bundle that was gone through is not shown again until a new photo joins it.
-            Grouping.bundles(sound.filter { it.path !in spare }, rule, tied).filter { group -> group.any { it.path !in gone } }
+            // What was gone through is not shown again until a new photo joins it.
+            Grouping.unsettled(Grouping.bundles(sound.filter { it.path !in spare }, rule, tied), gone, known)
         }
         val closer = if (context == null) emptyMap() else try {
             shiroikuma.shashinsoji.scan.Closer.look(context.applicationContext, groups) { done, total -> looking = if (total == 0) null else done to total }
@@ -227,34 +213,59 @@ object Desk {
         }
     }
 
-    /** Takes [paths] out of [bundle]: together they are a bundle of their own, a single one stands alone. The bundle the rest is in comes back. */
-    suspend fun split(context: Context, bundle: Bundle, paths: Set<String>): Bundle? {
-        val rest = bundle.shots.filter { it.path !in paths }
-        if (paths.isEmpty() || rest.isEmpty()) return bundle
+    /**
+     * Takes [bundle] apart into [parts], each the paths of its photos: every part of two or more
+     * is a bundle of its own, a single photo stands alone. They stay as they are put, whatever the
+     * rule would make of them. The first bundle among them comes back.
+     */
+    suspend fun split(context: Context, bundle: Bundle, parts: List<List<String>>): Bundle? {
+        val whole = parts.filter { it.isNotEmpty() }
+        if (whole.size < 2) return bundle
         val now = System.currentTimeMillis()
         withContext(Dispatchers.IO) {
             val store = Store.of(context)
-            store.tie(paths, "$now:" + paths.min())
-            // The rest stays what it was, whatever the rule would make of it now.
-            store.tie(rest.map { it.path }, "$now:" + rest.first().path)
+            whole.forEach { part -> store.tie(part, "$now:" + part.min()) }
             byHand = store.byHand()
         }
-        Diag.work(context, "split by hand: ${paths.size} of ${bundle.shots.size}")
+        Diag.work(context, "split by hand: ${bundle.shots.size} into ${whole.joinToString(" + ") { it.size.toString() }}")
         regroup(context)
-        return bundles.firstOrNull { b -> b.shots.any { it.path == rest.first().path } }
+        val firsts = whole.filter { it.size >= 2 }.map { it.first() }
+        return firsts.firstNotNullOfOrNull { first -> bundles.firstOrNull { b -> b.shots.any { it.path == first } } }
     }
 
-    /** Puts [a] and [b] together as one bundle, which comes back. */
-    suspend fun merge(context: Context, a: Bundle, b: Bundle): Bundle? {
-        val paths = (a.shots + b.shots).map { it.path }
+    /** Puts [a] and every bundle of [others] together as one bundle, which comes back. */
+    suspend fun merge(context: Context, a: Bundle, others: List<Bundle>): Bundle? {
+        val paths = (listOf(a) + others).flatMap { it.shots }.map { it.path }.distinct()
         withContext(Dispatchers.IO) {
             val store = Store.of(context)
             store.tie(paths, "${System.currentTimeMillis()}:" + paths.min())
             byHand = store.byHand()
         }
-        Diag.work(context, "merged by hand: ${a.shots.size} + ${b.shots.size}")
+        Diag.work(context, "merged by hand: ${a.shots.size} + ${others.joinToString(" + ") { it.shots.size.toString() }}")
         regroup(context)
         return bundles.firstOrNull { made -> made.shots.any { it.path == a.shots.first().path } }
+    }
+
+    /** How many photos of the open directory were gone through. */
+    val goneThrough: Int get() { bundles; return shots.count { it.path in settled } }
+
+    /** Proposes what was gone through again, or no longer — until the directory is closed. Nothing that is remembered changes. */
+    suspend fun showAgain(context: Context, on: Boolean) {
+        again = on
+        Diag.work(context, "what was gone through is shown again: $on")
+        regroup(context)
+    }
+
+    /** Forgets for good that the photos of the open directory were gone through. */
+    suspend fun unsettle(context: Context) {
+        val of = directory ?: return
+        withContext(Dispatchers.IO) { Store.of(context).unsettle(of) }
+        Diag.work(context, "forgot what was gone through: ${settled.size} photos")
+        settled = emptyMap()
+        again = false
+        regroup(context)
+        withContext(Dispatchers.IO) { Store.of(context).setBundles(of, bundles.count { it.doomed.isNotEmpty() }) }
+        places++
     }
 
     /** How many photos of the open directory were put together or taken apart by hand. */
@@ -313,10 +324,11 @@ object Desk {
         val doomed = bundle.doomed.map { it.shot.path }
         val moved = if (doomed.isEmpty()) Quarantine.Moved(0, 0, 0) else Quarantine.move(app, doomed)
         val kept = verdict.rated.filter { bundle.keeps(it) }.map { it.shot.path }
-        store.settle(kept)
+        val now = System.currentTimeMillis()
+        store.settle(kept, now)
         val gone = doomed.toSet()
         shots = shots.filter { it.path !in gone || java.io.File(it.path).exists() }
-        settled = settled + kept
+        settled = settled + kept.associateWith { now }
         // A photo may be in two bundles — a copy that is kept, and a shot of a scene: whatever holds a photo that is gone now is put away until the bundles are made anew.
         bundles = bundles.filter { it !== bundle && it.shots.none { shot -> shot.path in gone } }
         directory?.let { of ->

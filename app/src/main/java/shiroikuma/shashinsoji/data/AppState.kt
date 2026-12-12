@@ -51,10 +51,16 @@ object AppState {
     /** How many photos stand side by side in a bundle. */
     const val COLUMNS = "columns"
 
+    /** How the bundles of the overview are ordered: 0 the one with most to gain first, 1 the oldest first, 2 the newest first. */
+    const val ORDER = "order"
+
+    /** What the bundles of the overview are grouped by: 0 nothing, 1 the year, 2 the month, 3 the day. */
+    const val GROUPS = "groups"
+
     /** The directory the chooser was left in. */
     const val LAST_PLACE = "last_place"
 
-    val defaults = mapOf(KEEP to 2, STRICTNESS to 50, SESSION_MINUTES to 5, BURST_SECONDS to 4, WEIGHT_SHARPNESS to 60, WEIGHT_EXPOSURE to 20, WEIGHT_NOISE to 10, WEIGHT_SIZE to 10, COLUMNS to 3)
+    val defaults = mapOf(KEEP to 2, STRICTNESS to 50, SESSION_MINUTES to 5, BURST_SECONDS to 4, WEIGHT_SHARPNESS to 60, WEIGHT_EXPOSURE to 20, WEIGHT_NOISE to 10, WEIGHT_SIZE to 10, COLUMNS to 3, ORDER to 0, GROUPS to 0)
 
     private var prefs: SharedPreferences? = null
     private val values = mutableStateMapOf<String, Any>()
@@ -75,7 +81,7 @@ object AppState {
     fun string(key: String, default: String = ""): String = values[key] as? String ?: default
 
     fun set(key: String, value: Boolean) { values[key] = value; prefs?.edit()?.putBoolean(key, value)?.apply(); if (key != SUBDIRECTORIES) ruleRevision++ }
-    fun set(key: String, value: Int) { values[key] = value; prefs?.edit()?.putInt(key, value)?.apply(); if (key != COLUMNS) ruleRevision++ }
+    fun set(key: String, value: Int) { values[key] = value; prefs?.edit()?.putInt(key, value)?.apply(); if (key != COLUMNS && key != ORDER && key != GROUPS) ruleRevision++ }
     fun set(key: String, value: String) { values[key] = value; prefs?.edit()?.putString(key, value)?.apply() }
 
     val keep: Int get() = int(KEEP).coerceIn(1, 9)

@@ -33,13 +33,7 @@ class ScanService : Service() {
         private const val CHANNEL = "scan"
         private const val NOTICE = 2
         private const val EXTRA_DIRECTORY = "directory"
-        private const val EXTRA_ALL = "all"
         private const val ACTION_STOP = "stop"
-
-        /** Reads [directories] one after the other, without opening any of them. */
-        fun startAll(context: Context, directories: List<String>) {
-            context.startForegroundService(Intent(context, ScanService::class.java).putExtra(EXTRA_ALL, directories.toTypedArray()))
-        }
 
         fun start(context: Context, directory: String) {
             context.startForegroundService(Intent(context, ScanService::class.java).putExtra(EXTRA_DIRECTORY, directory))
@@ -66,8 +60,7 @@ class ScanService : Service() {
             return START_NOT_STICKY
         }
         val directory = intent?.getStringExtra(EXTRA_DIRECTORY)
-        val all = intent?.getStringArrayExtra(EXTRA_ALL)
-        if (directory == null && all == null) { if (job == null) stopSelf(); return START_NOT_STICKY }
+        if (directory == null) { if (job == null) stopSelf(); return START_NOT_STICKY }
         val app = applicationContext
         val before = job
         var mine: Job? = null
@@ -82,18 +75,12 @@ class ScanService : Service() {
             }
             try {
                 val below = AppState.bool(AppState.SUBDIRECTORIES, false)
-                if (directory != null) Desk.take(app, Scanner.scan(app, directory, below))
-                else all.orEmpty().forEachIndexed { i, each ->
-                    if (!java.io.File(each).isDirectory) return@forEachIndexed
-                    Desk.runAt(i + 1, all.orEmpty().size, each)
-                    Desk.survey(app, Scanner.scan(app, each, below))
-                }
+                Desk.take(app, Scanner.scan(app, directory, below))
             } catch (_: CancellationException) {
-                if (directory != null) Desk.scanStopped(directory)
+                Desk.scanStopped(directory)
             } catch (e: Exception) {
-                if (directory != null) Desk.scanFailed(directory, e) else Desk.trouble = e.message ?: e.javaClass.simpleName
+                Desk.scanFailed(directory, e)
             } finally {
-                if (directory == null) Desk.runEnded()
                 ticker.cancel()
                 // Only the newest reading ends the service: an older one that was stopped leaves it to its successor.
                 if (job === mine) {
