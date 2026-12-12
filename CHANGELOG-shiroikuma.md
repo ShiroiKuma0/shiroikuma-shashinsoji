@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0+003 — 2026-12-13
+
+### 白い熊 写真掃除
+
+- Removed: “Add to the list” in the directory chooser. It was there for “Read all
+  directories”, which is gone; “Use this directory” puts a directory on the list by reading
+  it. A directory that was added before and never read stays on the list as “Not read yet.”
+  and is read when it is opened.
+
 ## 0.1.0+002 — 2026-12-13
 
 ### 白い熊 写真掃除

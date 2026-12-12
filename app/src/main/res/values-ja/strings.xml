@@ -465,8 +465,6 @@
     <string name="report_note">空き容量が増えるのは、隔離場所を完全に削除したときだけです。「残り」は各ディレクトリを最後に読み込んだ時点の数です。集計はビルド +012 から始まり、その時点で隔離場所にあった写真は束の数なしで加えています。</string>
     <string name="report_off_list">一覧から外されています。</string>
     <string name="place_unread">まだ読み込んでいません。</string>
-    <string name="chooser_add">一覧に追加</string>
-    <string name="chooser_added">ディレクトリの一覧に追加しました。</string>
     <string name="split_part">組 %d</string>
     <string name="split_alone">単独になります</string>
     <string name="split_fewer">組を減らす</string>
@@ -506,7 +504,6 @@
     <string name="help_report">片付けたものを全体とディレクトリごとに表示し、隔離の中身も示します。</string>
     <string name="help_place_forget">このディレクトリを一覧から外します。写真はそのまま残ります。</string>
     <string name="help_chooser_use">表示中のディレクトリを読み取り、その束を開きます。</string>
-    <string name="help_chooser_add">表示中のディレクトリを、今は読み取らずに一覧へ加えます。</string>
     <string name="help_review_sure">選択が明確だったすべての束について、提案どおりに隔離へ移します。警告が出ます。僅差の束は残ります。</string>
     <string name="help_review_all">僅差の束も含め、すべての束について提案どおりに隔離へ移します。警告が出ます。</string>
     <string name="help_restore_all">隔離にあるすべての写真を元の場所へ戻します。</string>

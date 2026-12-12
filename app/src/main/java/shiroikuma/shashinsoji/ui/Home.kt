@@ -51,7 +51,6 @@ import androidx.compose.ui.unit.sp
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Stop
 import shiroikuma.shashinsoji.MainActivity
@@ -197,15 +196,6 @@ fun DirectoryChooser(onCancel: () -> Unit, onPick: (String) -> Unit) {
             SkPill(stringResource(R.string.chooser_use), main = true, icon = Icons.Rounded.FolderOpen, onLongClick = hint(stringResource(R.string.chooser_use), stringResource(R.string.help_chooser_use))) {
                 AppState.set(AppState.LAST_PLACE, current.path)
                 onPick(current.path)
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
-            val added = stringResource(R.string.chooser_added)
-            SkPill(stringResource(R.string.chooser_add), icon = Icons.AutoMirrored.Rounded.PlaylistAdd, iconTint = SkUi.color(SkRole.ICON_CALL), onLongClick = hint(stringResource(R.string.chooser_add), stringResource(R.string.help_chooser_add))) {
-                AppState.set(AppState.LAST_PLACE, current.path)
-                Store.of(context).addPlace(current.path)
-                Desk.forgotten()
-                shiroikuma.shashinsoji.sk.SkToast.show(added)
             }
         }
     }

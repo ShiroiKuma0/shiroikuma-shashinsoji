@@ -491,8 +491,6 @@
     <string name="report_note">Space is freed only when the quarantine is purged. “Left” is as of the last reading of each directory. Counting began with build +012; what the quarantine held then was counted in, without its bundles.</string>
     <string name="report_off_list">No longer on the list.</string>
     <string name="place_unread">Not read yet.</string>
-    <string name="chooser_add">Add to the list</string>
-    <string name="chooser_added">Added to the list of directories.</string>
     <string name="split_part">Part %d</string>
     <string name="split_alone">stands alone</string>
     <string name="split_fewer">Fewer parts</string>
@@ -532,7 +530,6 @@
     <string name="help_report">Shows what was cleaned away, in all and directory by directory, and what the quarantine holds.</string>
     <string name="help_place_forget">Takes this directory off the list. Its photos stay where they are.</string>
     <string name="help_chooser_use">Reads the directory that is shown and opens its bundles.</string>
-    <string name="help_chooser_add">Puts the directory that is shown on the list without reading it now.</string>
     <string name="help_review_sure">Moves into the quarantine what is proposed in every bundle whose choice was clear, after a warning. Close calls are left.</string>
     <string name="help_review_all">Moves into the quarantine what is proposed in every bundle, close calls included, after a warning.</string>
     <string name="help_restore_all">Brings every photo in the quarantine back to where it came from.</string>

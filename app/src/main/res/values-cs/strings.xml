@@ -528,8 +528,6 @@
     <string name="report_note">Místo se uvolní až po vyprázdnění karantény. Údaj „zbývá“ platí k poslednímu načtení každého adresáře. Počítá se od sestavení +012; co bylo tehdy v karanténě, je započteno bez svazků.</string>
     <string name="report_off_list">Už není v seznamu.</string>
     <string name="place_unread">Dosud nenačteno.</string>
-    <string name="chooser_add">Přidat do seznamu</string>
-    <string name="chooser_added">Přidáno do seznamu adresářů.</string>
     <string name="split_part">Část %d</string>
     <string name="split_alone">zůstane samostatně</string>
     <string name="split_fewer">Méně částí</string>
@@ -569,7 +567,6 @@
     <string name="help_report">Ukáže, co bylo uklizeno, celkem i po adresářích, a co obsahuje karanténa.</string>
     <string name="help_place_forget">Odebere tento adresář ze seznamu. Jeho fotografie zůstanou na místě.</string>
     <string name="help_chooser_use">Načte zobrazený adresář a otevře jeho svazky.</string>
-    <string name="help_chooser_add">Přidá zobrazený adresář do seznamu, aniž by jej nyní načítal.</string>
     <string name="help_review_sure">Po varování přesune do karantény to, co je navrženo ve všech svazcích s jasným rozhodnutím. Těsná rozhodnutí zůstanou.</string>
     <string name="help_review_all">Po varování přesune do karantény to, co je navrženo ve všech svazcích, včetně těsných rozhodnutí.</string>
     <string name="help_restore_all">Vrátí všechny fotografie z karantény tam, odkud pocházejí.</string>

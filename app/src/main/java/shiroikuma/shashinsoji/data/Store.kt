@@ -288,9 +288,6 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "s
     /** How many bundles of [path] still have something to clean, as of now. */
     fun setBundles(path: String, bundles: Int) { writableDatabase.execSQL("UPDATE place SET bundles = ? WHERE path = ?", arrayOf<Any>(bundles, path)) }
 
-    /** Puts [path] on the list of directories without reading it; it is read when it is opened. */
-    fun addPlace(path: String) { writableDatabase.execSQL("INSERT OR IGNORE INTO place (path, scanned, photos, bundles) VALUES (?, 0, 0, 0)", arrayOf(path)) }
-
     fun places(): List<Place> = readableDatabase.rawQuery("SELECT path, scanned, photos, bundles FROM place ORDER BY scanned DESC", null).use { c ->
         buildList { while (c.moveToNext()) add(Place(c.getString(0), c.getLong(1), c.getInt(2), c.getInt(3))) }
     }
