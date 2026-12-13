@@ -6,7 +6,7 @@
 
 **Cleans up directories of photos in which the same scene was shot many times — for Android, in black and yellow.**
 
-**📥 Latest release: [`0.1.0+003`](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases/latest)** — [all releases »](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases)
+**📥 Latest release: [`0.1.0+004`](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases/latest)** — [all releases »](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases)
 
 </div>
 
@@ -41,6 +41,8 @@ keep, and says why. It is written from scratch, in Kotlin and Jetpack Compose.
 - **A quarantine instead of deletion.** What is cleaned away moves into a hidden directory on
   the same storage and can be brought back until the quarantine is purged.
 - **Moving pictures and videos are left alone.**
+- **Opened from the gallery.** 白い熊 百万瞬間 hands the directory of its gallery over — or the
+  photo in its viewer —, and the app opens at that directory's bundles, or at that photo's.
 - **Japanese, English and Czech**, and every colour settable on the app’s UI page.
 
 ## Building
