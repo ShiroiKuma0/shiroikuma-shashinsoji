@@ -33,10 +33,12 @@ class ScanService : Service() {
         private const val CHANNEL = "scan"
         private const val NOTICE = 2
         private const val EXTRA_DIRECTORY = "directory"
+        private const val EXTRA_BELOW = "below"
         private const val ACTION_STOP = "stop"
 
-        fun start(context: Context, directory: String) {
-            context.startForegroundService(Intent(context, ScanService::class.java).putExtra(EXTRA_DIRECTORY, directory))
+        /** [below]: whether the directories under [directory] are read too; null leaves it to the setting. */
+        fun start(context: Context, directory: String, below: Boolean? = null) {
+            context.startForegroundService(Intent(context, ScanService::class.java).putExtra(EXTRA_DIRECTORY, directory).apply { if (below != null) putExtra(EXTRA_BELOW, below) })
         }
 
         fun stop(context: Context) {
@@ -74,7 +76,7 @@ class ScanService : Service() {
                 }
             }
             try {
-                val below = AppState.bool(AppState.SUBDIRECTORIES, false)
+                val below = if (intent.hasExtra(EXTRA_BELOW)) intent.getBooleanExtra(EXTRA_BELOW, false) else AppState.bool(AppState.SUBDIRECTORIES, false)
                 Desk.take(app, Scanner.scan(app, directory, below))
             } catch (_: CancellationException) {
                 Desk.scanStopped(directory)

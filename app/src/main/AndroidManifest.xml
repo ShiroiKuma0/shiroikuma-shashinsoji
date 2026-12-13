@@ -35,6 +35,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Another app hands a directory over, by its path: it is read and shown at its bundles. -->
+            <intent-filter>
+                <action android:name="shiroikuma.shashinsoji.action.OPEN_DIRECTORY" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <service android:name=".scan.ScanService" android:exported="false" android:foregroundServiceType="dataSync" />

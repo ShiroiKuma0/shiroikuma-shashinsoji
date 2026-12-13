@@ -117,7 +117,8 @@ object Desk {
         private set
     private var byHand: Map<String, String> = emptyMap()
 
-    fun open(context: Context, directory: String) {
+    /** Opens [directory] and has it read; [below] says for this reading whether the directories under it are read too, null leaves that to the setting. */
+    fun open(context: Context, directory: String, below: Boolean? = null) {
         this.directory = directory
         bundles = emptyList()
         found = null
@@ -125,8 +126,17 @@ object Desk {
         trouble = null
         again = false
         scanning = true
-        ScanService.start(context.applicationContext, directory)
+        ScanService.start(context.applicationContext, directory, below)
     }
+
+    /** The bundle that is shown and holds the photo at [path]. */
+    fun bundleOf(path: String): Bundle? = bundles.firstOrNull { b -> b.shots.any { it.path == path } }
+
+    /** Whether the photo at [path] is among those read in the open directory. */
+    fun read(path: String): Boolean = shots.any { it.path == path }
+
+    /** Whether the photo at [path] was gone through, and is not shown again for that. */
+    fun wentThrough(path: String): Boolean = !again && path in settled
 
     fun close(context: Context) {
         if (scanning) ScanService.stop(context.applicationContext)

@@ -83,6 +83,11 @@ before starting a stage. `CHANGELOG-shiroikuma.md` says what each build brought.
   events as one bundle are a switch (`AppState.WIDE`), off by default.
 - **The bounds of bundling were set by 白い熊's own photos** (`GroupRule`, 2026-12-12); change
   them only by measuring again, never by feel.
+- **Another app may hand a directory over** (`ui/Handover`, from +004; 白い熊 百万瞬間 does): an
+  explicit intent with the action `shiroikuma.shashinsoji.action.OPEN_DIRECTORY` and the extras
+  `path`, `deep` (for that reading only) and `photo`. It only opens a reading — nothing is moved
+  without the hand —, takes paths and never URIs, and gives no result back. Tell the Hyakuman
+  chat before changing any of it.
 - **Moving pictures and videos are left alone**: counted, never bundled, never proposed.
 - **A photo is measured once.** Its row in `soji.db` is good while the file keeps its size and
   its time of change; raise `Store.MEASURE` whenever what is measured, or how, changes.

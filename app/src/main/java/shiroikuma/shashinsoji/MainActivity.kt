@@ -45,7 +45,9 @@ import shiroikuma.shashinsoji.sk.SkUiScreen
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(SkLanguage.wrap(newBase))
 
-    override fun onResume() { super.onResume(); inFront = true; resumes++ }
+    override fun onResume() { super.onResume(); inFront = true; resumes++; shiroikuma.shashinsoji.ui.Handover.resume(this) }
+
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); shiroikuma.shashinsoji.ui.Handover.take(this, intent) }
 
     override fun onPause() { inFront = false; super.onPause() }
 
@@ -64,6 +66,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         SkUi.init(this)
         AppState.init(this)
+        // Another app may have handed a directory over; a window that is only built anew does not open it again.
+        if (savedInstanceState == null) shiroikuma.shashinsoji.ui.Handover.take(this, intent)
         // The theme can only say black before any code runs; from here on the role decides.
         window.setBackgroundDrawable(ColorDrawable(SkUi.argb(SkRole.GROUND)))
         setContent {

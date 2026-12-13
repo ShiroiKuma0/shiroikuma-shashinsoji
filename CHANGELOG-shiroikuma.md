@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.0+004 — 2026-12-13
+
+### 白い熊 写真掃除
+
+- **Another app can hand a directory over** — 白い熊 百万瞬間 does so from its gallery and its
+  viewer, with “Clean in 白い熊 写真掃除”. The directory is read like one chosen here — only new
+  and changed photos are measured — and shown at its bundles; it joins the list of directories
+  read before. Being asked only opens a reading: nothing is moved without the hand.
+  - The request is an explicit intent to `shiroikuma.shashinsoji/.MainActivity` with the action
+    `shiroikuma.shashinsoji.action.OPEN_DIRECTORY` and the extras `path` (the directory, an
+    absolute path), `deep` (optional: whether the directories below it are read too — for this
+    reading only, the setting stays as it is) and `photo` (optional: one photo in it).
+  - With `photo`, the bundle of that photo opens once the directory is read. Where there is
+    none to show, a message says why: the photo is in no bundle, its bundle was gone through
+    already, or the photo is not among those read.
+  - A directory that is not there, not on a storage, hidden or inside a hidden one — the
+    quarantine is — is not opened; a message says so.
+  - Back from the bundles of a directory that was handed over leaves the window and so leads
+    back to the app that asked.
+  - Without the “All files access” the request waits until the access is given.
+
 ## 0.1.0+003 — 2026-12-13
 
 ### 白い熊 写真掃除

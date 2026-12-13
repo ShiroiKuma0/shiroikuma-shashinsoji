@@ -609,4 +609,8 @@
     <string name="groups_day">Podle dne</string>
     <string name="groups_note">Klepnutím na nadpis skupinu sbalíte. Skupiny následují podle času; svazky uvnitř skupiny jsou v pořadí zvoleném výše. Stejným pořadím se řídí i „Další svazek“.</string>
     <string name="help_order">Nastavuje pořadí svazků — nejprve největší úspora, nejstarší, nebo nejnovější — a seskupuje je podle roku, měsíce nebo dne.</string>
+    <string name="handover_no_directory">Předaný adresář zde nelze načíst: neexistuje, nebo je skrytý.</string>
+    <string name="handover_photo_alone">Tato fotografie není v žádném svazku.</string>
+    <string name="handover_photo_settled">Svazek této fotografie jste již prošli.</string>
+    <string name="handover_photo_unread">Tato fotografie není mezi těmi, které byly v tomto adresáři načteny.</string>
 </resources>

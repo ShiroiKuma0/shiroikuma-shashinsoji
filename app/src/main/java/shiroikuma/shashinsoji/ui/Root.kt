@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import shiroikuma.shashinsoji.R
 import shiroikuma.shashinsoji.data.AppState
 
 /** Which screen is open, and what it was opened with. It lives as long as the app's process. */
@@ -49,6 +50,21 @@ fun Root(onOpenUi: () -> Unit) {
     LaunchedEffect(AppState.ruleRevision) { Desk.regroup(context.applicationContext) }
     // Another directory starts at its bundles.
     LaunchedEffect(Desk.directory) { Nav.review = false; Nav.compare = null }
+    val activity = context as? android.app.Activity
+    // A photo that was handed over with its directory: its bundle opens once the directory is read.
+    LaunchedEffect(Desk.scanning, Desk.found, Handover.photo) {
+        val photo = Handover.photo ?: return@LaunchedEffect
+        if (Desk.directory != Handover.directory) { Handover.photo = null; return@LaunchedEffect }
+        if (Desk.scanning || Desk.found == null) return@LaunchedEffect
+        Handover.photo = null
+        val bundle = Desk.bundleOf(photo)
+        if (bundle != null) Nav.bundle = bundle.key
+        else shiroikuma.shashinsoji.sk.SkToast.show(context.getString(when {
+            !Desk.read(photo) -> R.string.handover_photo_unread
+            Desk.wentThrough(photo) -> R.string.handover_photo_settled
+            else -> R.string.handover_photo_alone
+        }), long = true)
+    }
     val open = Desk.bundles.firstOrNull { it.key == Nav.bundle }
     val viewer = Nav.viewer
     // Splitting and merging belong to the bundle they were opened in.
@@ -99,8 +115,10 @@ fun Root(onOpenUi: () -> Unit) {
             ReviewScreen(onBack = { Nav.review = false })
         }
         else -> {
-            BackHandler { Desk.close(context) }
-            BundlesScreen(onOpenUi = onOpenUi, onBack = { Desk.close(context) })
+            // A directory handed over by another app: Back leads to where it came from.
+            val leave = { if (Handover.guest(activity)) { Handover.left(); Desk.close(context); activity?.finish() } else Desk.close(context); Unit }
+            BackHandler { leave() }
+            BundlesScreen(onOpenUi = onOpenUi, onBack = leave)
         }
     }
     HintHost()

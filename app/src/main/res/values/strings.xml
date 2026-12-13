@@ -566,4 +566,8 @@
     <string name="groups_day">By day</string>
     <string name="groups_note">A tap on the heading of a group folds it. Groups follow one another by time; within a group the bundles are in the order chosen above. “Next bundle” follows the same order.</string>
     <string name="help_order">Sets the order of the bundles — the one with most to gain, the oldest or the newest first — and groups them by year, month or day.</string>
+    <string name="handover_no_directory">The directory that was handed over cannot be read here: it is not there, or it is hidden.</string>
+    <string name="handover_photo_alone">This photo is in no bundle.</string>
+    <string name="handover_photo_settled">The bundle of this photo was gone through already.</string>
+    <string name="handover_photo_unread">This photo is not among those read in this directory.</string>
 </resources>
