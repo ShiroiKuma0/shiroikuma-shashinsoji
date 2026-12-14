@@ -35,7 +35,7 @@ before starting a stage. `CHANGELOG-shiroikuma.md` says what each build brought.
 ## Version and build
 
 - `gradle.properties` holds `APP_VERSION` (ours; it changes only when 白い熊 authorises it, never
-  with a stage of the plan — 0.1.0 since 2026-12-13),
+  with a stage of the plan — 0.1.1 since 2026-12-14),
   `BUILD_NUMBER` (the `+NNN`, back to 0 whenever `APP_VERSION` rises) and `FORK_VERSION_CODE` (a
   plain number, one higher per build, never reset).
 - Build, sign, copy to `~/tmp` and raise the counters:
@@ -100,7 +100,8 @@ before starting a stage. `CHANGELOG-shiroikuma.md` says what each build brought.
   and say nothing about what belongs in a bundle. Where someone looks is not measured.
 - **Every control of a screen says what it does on a long press** (`Hint`, `IconPill(help =)`,
   `SkPill(onLongClick = hint(…))`): a control added to a screen gets its `help_…` string in
-  all three languages.
+  all three languages. The one exception is the ⋮ at the top right: a long press on it opens
+  the UI page at once (白い熊, 2026-12-14, on 0.1.1+000).
 - **What was put together or taken apart by hand stays** (table `byhand`): those photos are not
   compared again, whatever the strictness, until it is undone from the strictness dialog.
 - **The model never decides alone whether the app works**: where it cannot be loaded or run, the

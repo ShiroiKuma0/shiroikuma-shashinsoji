@@ -457,6 +457,7 @@
     </plurals>
     <string name="review_title">All proposals</string>
     <string name="review_open">Go through all proposals</string>
+    <string name="review_go">Go through</string>
     <string name="review_note">Every bundle as a row: the clear ones first, the close calls after them. The mark of a photo changes what happens to it; a tap on a photo opens it.</string>
     <string name="review_clean_sure">Clean away the clear ones: %1$d (%2$s)</string>
     <string name="review_clean_all">Clean away all: %1$d (%2$s)</string>
@@ -508,8 +509,8 @@
     <string name="unsettle_confirm">Forget</string>
     <string name="help_back">Goes back to the screen before this one.</string>
     <string name="help_review">Opens one list of all bundles with their proposals, so that the clear ones can be cleaned away at once.</string>
+    <string name="help_quarantine">Opens the quarantine: what was cleaned away and is not yet gone. There it is brought back or purged.</string>
     <string name="help_strictness">Sets how alike photos must look to be put into one bundle and whether whole events are one bundle, and undoes bundling by hand.</string>
-    <string name="help_more">Opens the menu of this screen: the quarantine, the UI page and, where a directory is open, what was gone through.</string>
     <string name="help_stop">Stops the reading. What was read so far is kept.</string>
     <string name="help_filter_all">Shows every bundle that has something to clean away.</string>
     <string name="help_filter_ties">Shows only the bundles in which the choice was a close call. They are worth a look before cleaning.</string>

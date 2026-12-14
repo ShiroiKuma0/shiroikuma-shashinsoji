@@ -71,13 +71,14 @@ fun HintHost() {
 /**
  * A round outlined button that is an icon alone. A long press says what it does — [help], under
  * its name [description] — and, where [onOpenUi] is given, offers the way to the UI page.
+ * Where [onLongClick] is given, a long press does that instead.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun IconPill(icon: ImageVector, description: String, modifier: Modifier = Modifier, tint: SkRole = SkRole.ICON_BUTTON, help: String? = null, onOpenUi: (() -> Unit)? = null, onClick: () -> Unit) {
+fun IconPill(icon: ImageVector, description: String, modifier: Modifier = Modifier, tint: SkRole = SkRole.ICON_BUTTON, help: String? = null, onOpenUi: (() -> Unit)? = null, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     Icon(
         icon, description, tint = SkUi.color(tint),
-        modifier = modifier.skIconFrame().clip(CircleShape).combinedClickable(onLongClick = if (help == null) null else ({ Hint.show(description, help, onOpenUi) }), onClick = onClick).padding(10.dp).size(24.dp),
+        modifier = modifier.skIconFrame().clip(CircleShape).combinedClickable(onLongClick = onLongClick ?: if (help == null) null else ({ Hint.show(description, help, onOpenUi) }), onClick = onClick).padding(10.dp).size(24.dp),
     )
 }
 

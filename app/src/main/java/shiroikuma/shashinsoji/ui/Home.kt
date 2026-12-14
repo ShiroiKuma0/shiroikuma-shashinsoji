@@ -70,12 +70,12 @@ import shiroikuma.shashinsoji.sk.SkUi
 import shiroikuma.shashinsoji.sk.ToggleRow
 import shiroikuma.shashinsoji.sk.skCardFrame
 
-/** The ⋮ of a screen: what the screen adds of its own ([more]), the quarantine and the UI page. */
+/** The ⋮ of a screen: what the screen adds of its own ([more]), the quarantine and the UI page. A long press on it opens the UI page at once. */
 @Composable
 fun MoreMenu(onOpenUi: () -> Unit, more: @Composable androidx.compose.foundation.layout.ColumnScope.(close: () -> Unit) -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconPill(Icons.Rounded.MoreVert, stringResource(R.string.menu_more), help = stringResource(R.string.help_more), onOpenUi = onOpenUi) { open = true }
+        IconPill(Icons.Rounded.MoreVert, stringResource(R.string.menu_more), onLongClick = onOpenUi) { open = true }
         SkMenu(open, onDismiss = { open = false }) {
             more { open = false }
             SkMenuItem(stringResource(R.string.quarantine_title), { open = false; Nav.quarantine = true }, icon = Icons.Rounded.Inventory2, tint = SkRole.ICON_SHARE, opens = true)

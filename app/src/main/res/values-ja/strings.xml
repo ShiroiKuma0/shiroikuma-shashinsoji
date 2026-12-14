@@ -432,6 +432,7 @@
     </plurals>
     <string name="review_title">すべての提案</string>
     <string name="review_open">すべての提案を確認</string>
+    <string name="review_go">提案を確認</string>
     <string name="review_note">束ごとに一列で表示します。明確なものが先、僅差のものがその後です。写真の印をタップすると残すか片付けるかが変わり、写真をタップすると開きます。</string>
     <string name="review_clean_sure">明確なものを片付ける: %1$d 枚 (%2$s)</string>
     <string name="review_clean_all">すべて片付ける: %1$d 枚 (%2$s)</string>
@@ -482,8 +483,8 @@
     <string name="unsettle_confirm">消す</string>
     <string name="help_back">前の画面に戻ります。</string>
     <string name="help_review">すべての束とその提案を一つの一覧で開きます。明確なものをまとめて片付けられます。</string>
+    <string name="help_quarantine">隔離を開きます。片付けたまま、まだ消していない写真です。そこで元に戻すか、完全に削除できます。</string>
     <string name="help_strictness">写真がどれほど似ていれば一つの束にまとめるか、出来事全体を一つの束にするかを設定します。手で行った束の変更もここで元に戻せます。</string>
-    <string name="help_more">この画面のメニューを開きます。隔離、UI ページのほか、ディレクトリを開いているときは確認済みの扱いがあります。</string>
     <string name="help_stop">読み取りを止めます。そこまでに読み取った分は保たれます。</string>
     <string name="help_filter_all">片付けるものがある束をすべて表示します。</string>
     <string name="help_filter_ties">選択が僅差だった束だけを表示します。片付ける前に確かめる価値があります。</string>

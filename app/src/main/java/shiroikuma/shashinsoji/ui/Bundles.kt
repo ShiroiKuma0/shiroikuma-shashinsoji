@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Text
@@ -90,7 +91,7 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
             if (Desk.scanning) directory else stringResource(R.string.bundles_summary, open.size, open.sumOf { it.doomed.size }, SkBackup.humanSize(open.sumOf { it.gain })),
             onBack = onBack,
         ) {
-            if (!Desk.scanning && open.isNotEmpty()) IconPill(androidx.compose.material.icons.Icons.Rounded.Checklist, stringResource(R.string.review_open), help = stringResource(R.string.help_review), onOpenUi = onOpenUi) { Nav.review = true }
+            if (!Desk.scanning) IconPill(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.order_title), help = stringResource(R.string.help_order), onOpenUi = onOpenUi) { ordering = true }
             if (!Desk.scanning) IconPill(Icons.Rounded.Tune, stringResource(R.string.set_strictness), help = stringResource(R.string.help_strictness), onOpenUi = onOpenUi) { tuning = true }
             MoreMenu(onOpenUi) { close ->
                 // What was gone through: proposed again while this directory is open, or forgotten for good.
@@ -120,12 +121,21 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
             return@Column
         }
         val found = Desk.found
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            FilterChip(stringResource(R.string.filter_all), filter == 0, help = stringResource(R.string.help_filter_all)) { filter = 0 }
-            FilterChip(stringResource(R.string.filter_ties), filter == 1, SkRole.MARK_TIE, stringResource(R.string.help_filter_ties)) { filter = 1 }
-            FilterChip(stringResource(R.string.filter_sure), filter == 2, SkRole.MARK_SURE, stringResource(R.string.help_filter_sure)) { filter = 2 }
-            Spacer(Modifier.weight(1f))
-            IconPill(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.order_title), help = stringResource(R.string.help_order)) { ordering = true }
+        // The filters, and beside them the two ways on: through all proposals, and into the quarantine. On a narrow screen the latter wrap below.
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.align(Alignment.CenterVertically), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(stringResource(R.string.filter_all), filter == 0, help = stringResource(R.string.help_filter_all)) { filter = 0 }
+                FilterChip(stringResource(R.string.filter_ties), filter == 1, SkRole.MARK_TIE, stringResource(R.string.help_filter_ties)) { filter = 1 }
+                FilterChip(stringResource(R.string.filter_sure), filter == 2, SkRole.MARK_SURE, stringResource(R.string.help_filter_sure)) { filter = 2 }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                val review = stringResource(R.string.review_open)
+                val reviewHelp = stringResource(R.string.help_review)
+                SkPill(stringResource(R.string.review_go), main = true, icon = Icons.Rounded.Checklist, enabled = open.isNotEmpty(), onLongClick = { Hint.show(review, reviewHelp, onOpenUi) }) { Nav.review = true }
+                val quarantine = stringResource(R.string.quarantine_title)
+                val quarantineHelp = stringResource(R.string.help_quarantine)
+                SkPill(quarantine, destructive = true, icon = Icons.Rounded.Inventory2, onLongClick = { Hint.show(quarantine, quarantineHelp, onOpenUi) }) { Nav.quarantine = true }
+            }
         }
         if (found != null) {
             Text(stringResource(R.string.bundles_facts, found.shots.size, found.moving, found.videos, found.unreadable), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note, modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 6.dp))

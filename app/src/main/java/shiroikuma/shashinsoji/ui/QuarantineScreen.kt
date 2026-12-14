@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,25 +59,35 @@ fun QuarantineScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext
     val scope = rememberCoroutineScope()
-    var again by remember { mutableIntStateOf(0) }
     var held by remember { mutableStateOf<List<Held>?>(null) }
     var purging by remember { mutableStateOf<List<Held>?>(null) }
     var working by remember { mutableStateOf(false) }
-    LaunchedEffect(again) { held = withContext(Dispatchers.IO) { Store.of(app).held() } }
+    LaunchedEffect(Unit) { held = withContext(Dispatchers.IO) { Store.of(app).held() } }
     val all = held.orEmpty()
     val note = SkUi.size(SkSize.NOTE_SIZE).sp
     val label = SkUi.size(SkSize.LABEL_SIZE).sp
 
-    fun restore(which: List<Held>) {
+    /**
+     * Brings [which] back or purges it. It leaves the list at once, before the files are touched;
+     * what the store holds when the work is done is what the list shows then, so that a photo
+     * that could not be moved or removed is in it again.
+     */
+    fun act(which: List<Held>, toast: Int, work: (List<Held>) -> Int) {
         if (working) return
         working = true
+        val going = which.mapTo(HashSet()) { it.id }
+        held = held?.filter { it.id !in going }
         scope.launch {
-            val back = withContext(Dispatchers.IO) { Quarantine.restore(app, which) }
+            val (done, left) = withContext(Dispatchers.IO) {
+                val done = runCatching { work(which) }.getOrDefault(0)
+                done to Store.of(app).held()
+            }
+            held = left
             working = false
-            SkToast.show(context.resources.getQuantityString(R.plurals.toast_restored, back, back))
-            again++
+            SkToast.show(context.resources.getQuantityString(toast, done, done))
         }
     }
+    fun restore(which: List<Held>) = act(which, R.plurals.toast_restored) { Quarantine.restore(app, it) }
 
     Column(Modifier.fillMaxSize()) {
         TopBar(stringResource(R.string.quarantine_title), if (held == null) "…" else pluralStringResource(R.plurals.quarantine_summary, all.size, all.size, SkBackup.humanSize(all.sumOf { it.bytes })), onBack = onBack)
@@ -121,13 +130,7 @@ fun QuarantineScreen(onBack: () -> Unit) {
                 SkPill(stringResource(R.string.sk_cancel)) { purging = null }
                 SkPill(stringResource(R.string.quarantine_purge), main = true, destructive = true) {
                     purging = null
-                    working = true
-                    scope.launch {
-                        val gone = withContext(Dispatchers.IO) { Quarantine.purge(app, doomed) }
-                        working = false
-                        SkToast.show(context.resources.getQuantityString(R.plurals.toast_purged, gone, gone))
-                        again++
-                    }
+                    act(doomed, R.plurals.toast_purged) { Quarantine.purge(app, it) }
                 }
             },
         ) { Text(pluralStringResource(R.plurals.dialog_purge_text, doomed.size, doomed.size, SkBackup.humanSize(doomed.sumOf { it.bytes }))) }

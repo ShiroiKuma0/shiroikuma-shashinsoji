@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.1+001 — 2026-12-14
+
+### 白い熊 写真掃除
+
+- A long press on the ⋮ at the top right opens the UI page at once, on every screen that has
+  it. Before, it opened the dialog that says what the ⋮ does.
+
+## 0.1.1+000 — 2026-12-14
+
+### 白い熊 写真掃除
+
+- **“Go through” and “Quarantine” are pills with a label on the bundles screen**, at the right
+  of the filters: “Go through” — the list of all proposals — as the main pill of the screen,
+  “Quarantine” beside it in red. On a narrow screen the two wrap under the filters. “Go
+  through” is dimmed while no bundle has anything to clean.
+  - The icon “Order and groups” moved into the top bar, to where the icon of the list of all
+    proposals was.
+  - The quarantine stays in the ⋮ of every screen as well.
+- Fixed: in the quarantine, what was brought back or purged stayed in the list until the
+  screen was opened again. It now leaves the list as soon as the action is confirmed; a photo
+  that could not be moved or removed is in the list again when the work is done.
+
 ## 0.1.0+004 — 2026-12-13
 
 ### 白い熊 写真掃除

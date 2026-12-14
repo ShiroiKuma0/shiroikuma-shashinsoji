@@ -492,6 +492,7 @@
     </plurals>
     <string name="review_title">Všechny návrhy</string>
     <string name="review_open">Projít všechny návrhy</string>
+    <string name="review_go">Projít návrhy</string>
     <string name="review_note">Každý svazek je jeden řádek: nejprve jasné, po nich těsná rozhodnutí. Značka na fotografii mění, co se s ní stane; klepnutím na fotografii ji otevřete.</string>
     <string name="review_clean_sure">Uklidit jasné: %1$d (%2$s)</string>
     <string name="review_clean_all">Uklidit vše: %1$d (%2$s)</string>
@@ -545,8 +546,8 @@
     <string name="unsettle_confirm">Zapomenout</string>
     <string name="help_back">Vrátí se na předchozí obrazovku.</string>
     <string name="help_review">Otevře jeden seznam všech svazků s jejich návrhy, takže lze jasné uklidit najednou.</string>
+    <string name="help_quarantine">Otevře karanténu: co bylo uklizeno a ještě není pryč. Tam to lze vrátit zpět nebo trvale smazat.</string>
     <string name="help_strictness">Nastavuje, jak podobné si musí fotografie být, aby se spojily do jednoho svazku, a zda je celá událost jedním svazkem. Lze zde také zrušit ruční úpravy svazků.</string>
-    <string name="help_more">Otevře nabídku této obrazovky: karanténu, stránku UI a u otevřeného adresáře také zacházení s tím, co bylo projito.</string>
     <string name="help_stop">Zastaví načítání. Co už bylo načteno, zůstane.</string>
     <string name="help_filter_all">Zobrazí všechny svazky, ve kterých je co uklízet.</string>
     <string name="help_filter_ties">Zobrazí jen svazky, ve kterých bylo rozhodnutí těsné. Vyplatí se je před úklidem prohlédnout.</string>
