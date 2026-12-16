@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.FontDownload
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.ImportExport
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Schedule
@@ -118,6 +119,8 @@ fun SkBackupPanel(onDismiss: () -> Unit, onFinished: () -> Unit) {
     val newest = newestBackup(written)
     val pickDirectory = rememberDirectoryPicker()
     fun selected() = ticked.filterValues { it }.keys.toSet()
+    // What the part of the measures and records takes, before it is packed.
+    val databaseSize = remember { context.getDatabasePath(shiroikuma.shashinsoji.data.Store.NAME).let { it.length() + java.io.File(it.path + "-wal").length() } }
     fun failed(title: Int, message: String) { outcome = Outcome(context.getString(title), message, success = false) }
 
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -194,13 +197,15 @@ fun SkBackupPanel(onDismiss: () -> Unit, onFinished: () -> Unit) {
                     SkBackup.Cat.UI -> RowIcon(Icons.Rounded.Palette, SkUi.color(SkRole.SEC_BASE))
                     SkBackup.Cat.APP -> RowIcon(Icons.Rounded.Schedule, SkUi.color(SkRole.ICON_VIEW))
                     SkBackup.Cat.FONTS -> RowIcon(Icons.Rounded.FontDownload, SkUi.color(SkRole.SEC_WORDS))
+                    SkBackup.Cat.MEASURES -> RowIcon(Icons.Rounded.Storage, SkUi.color(SkRole.ICON_CALL))
                 }
-                Text(stringResource(cat.label), color = SkUi.color(SkRole.DIALOG_TEXT), fontSize = labelSp(), modifier = Modifier.weight(1f).padding(end = 8.dp))
+                Text(stringResource(cat.label) + if (cat == SkBackup.Cat.MEASURES) " · " + SkBackup.humanSize(databaseSize) else "", color = SkUi.color(SkRole.DIALOG_TEXT), fontSize = labelSp(), modifier = Modifier.weight(1f).padding(end = 8.dp))
                 // A list to pick several from carries selection marks, not switches.
                 shiroikuma.shashinsoji.sk.m3.Checkbox(on, null)
             }
         }
         SkDivider()
+        Text(stringResource(R.string.sk_backup_measures_note), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = noteSp(), modifier = Modifier.padding(top = 6.dp))
         Text(stringResource(R.string.sk_backup_left_out), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = noteSp(), modifier = Modifier.padding(top = 6.dp))
     }
 

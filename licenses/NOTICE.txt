@@ -13,7 +13,7 @@ ONNX Runtime, Microsoft Corporation — MIT License (ONNXRuntime-MIT.txt).
 YOLOX-Nano, Megvii Inc. — Apache License 2.0 (YOLOX-Apache-2.0.txt).
   app/src/main/assets/yolox-nano.onnx is "yolox_nano.onnx" of the release 0.1.1rc0 of
   Megvii-BaseDetection/YOLOX, unchanged here. It finds people and animals in a photo, so that
-  sharpness can be judged where they are.
+  sharpness can be judged where they are, and the things in it that the search finds it by.
 
 YuNet, Shiqi Yu and others (OpenCV Zoo) — MIT License (YuNet-MIT.txt).
   app/src/main/assets/yunet.onnx is "face_detection_yunet_2023mar.onnx" of opencv/opencv_zoo,
@@ -25,3 +25,10 @@ MediaPipe and its Face Landmarker model, Google LLC — Apache License 2.0
   app/src/main/assets/face-landmarker.task, the model "face_landmarker" (float16) as Google
   publishes it, unchanged here. Together they say whether the eyes of a face are closed or
   lowered and whether it smiles.
+
+GeoNames, geonames.org — Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  app/src/main/assets/places.tsv.gz is drawn from the GeoNames dumps of 2026-12-15: every place
+  of 1000 people or more (cities1000), the regions (admin1CodesASCII) and the Japanese and Czech
+  names of both (alternateNamesV2). Only the names, the positions, the country and the region of
+  each are kept, by .scratch/geo/build_places.py; nothing is added. It names where a photo was
+  taken, for the search, from the position the photo's file carries; nothing leaves the phone.

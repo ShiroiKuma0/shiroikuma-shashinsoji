@@ -1,5 +1,75 @@
 # Changelog
 
+## 0.2.1+000 — 2026-12-16
+
+### 白い熊 写真掃除
+
+- **The bundles come up at once again.** The photos measured before the search existed are read
+  for it after the bundles are shown, not before. A line under the search field says how far
+  it is (“Search: 4210 of 22079 photos read so far”) with its own Stop, which stops that
+  reading alone; what was read is kept, the next opening carries on, and a search fills in as
+  the photos are read.
+- **What the app has measured and recorded is part of the backup**: Export / Import has a
+  fourth part, on by default and shown with its size — the measures, what the search finds
+  photos by, what was gone through, the changes by hand and the corrections.
+  - It is a whole copy of the app’s database, consistent even while a directory is read.
+  - On import it is checked first; a damaged one, or one of a later build, is refused and
+    nothing changes. A sound one takes its place at the next start of the app.
+  - The quarantine stays as it is on the phone. The records as they were before the import are
+    kept aside, once.
+
+## 0.2.0+001 — 2026-12-16
+
+### 白い熊 写真掃除
+
+- A chip, a pinned chip or a line’s heading of the filters gives one short vibration when it
+  has been held long enough to be carried. There is none on a tap, and none when a fixed one
+  says what it does.
+
+## 0.2.0+000 — 2026-12-16
+
+### 白い熊 写真掃除
+
+- **The bundles screen has a search**, as smart as the measures allow. Words in English,
+  Japanese and Czech all work, whatever the app’s language, and every word must match:
+  - what is in the photo — the 80 kinds of things the finder knows (dog, cat, bird, car, cup,
+    cake …), and “animal” and “people”; this is for the search only, the explanations still
+    say “the animal”;
+  - colours (red, blue, green …), grey, dark and bright;
+  - faces that smile, or whose eyes are closed or lowered — for photos whose faces were read;
+  - where it was taken: place, region and country from the file’s GPS position, from the
+    GeoNames gazetteer kept offline in the app (CC BY 4.0) — nothing leaves the phone;
+  - when it was taken (“2025”, “2025-11”, “November”, “listopad”, “金曜日”) and the file name.
+- **The filters of the bundles screen take the theme’s filter look**: the search field with the
+  count “found / total” and a ✕ that clears everything, the share bar of close calls and clear
+  bundles, the filters that are on as tokens (or the pinned chips while none is), and the fold
+  button with its number. The fold-under holds the lines “State”, “Groups” and “Sort by”, in
+  two sizes, with “Clear filters”.
+  - Hold a chip and carry it to reorder it, up into the row to pin it, down out of it to unpin
+    it; carry a line’s heading to move the line.
+  - The dialog “Order and groups” and its icon are gone. “Go through” and “Quarantine” keep
+    their line; the strictness icon stays in the top bar.
+- The UI page has a section “Filters” with its colours and measures, and “Reset filter order”
+  in Maintenance. Order, pins and what is open travel in the export.
+- The first time a directory is opened after the update, its photos are read once more, for
+  what they show and where they were taken — the finder alone, not a full measuring.
+
+## 0.1.2+000 — 2026-12-15
+
+### 白い熊 写真掃除
+
+- **A photo moved to another directory stays the same photo.** Whatever moved it — 白い熊
+  百万瞬間, a file manager — the photo keeps all that was known of it: what was measured,
+  when it was first seen, and whether it was gone through. Bundles gone through in one
+  directory are not proposed again in the other.
+  - A photo without a record of its own takes the record of a missing file with the same size
+    and the same time of change. Where two records or two files match, it counts as new.
+  - The record of a photo that disappeared from a directory waits 90 days for it to turn up
+    elsewhere. Before, it was forgotten the next time that directory was read.
+  - 白い熊 百万瞬間 says which photos it moved or renamed (the notice
+    `shiroikuma.shashinsoji.action.MOVED`), and their records follow them, also back after an
+    undo.
+
 ## 0.1.1+001 — 2026-12-14
 
 ### 白い熊 写真掃除

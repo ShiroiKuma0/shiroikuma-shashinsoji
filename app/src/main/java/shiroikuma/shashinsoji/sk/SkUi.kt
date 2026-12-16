@@ -15,7 +15,7 @@ import org.json.JSONObject
 import shiroikuma.shashinsoji.R
 
 /** The sections of the UI page a role, a measure or a font is set in. */
-enum class SkGroup { FOUNDATION, TEXT, BUTTONS, SWITCHES, DIALOGS, MENUS, LISTS, BARS, TOASTS, BUNDLES, VIEWER, SECTION_ICONS }
+enum class SkGroup { FOUNDATION, TEXT, BUTTONS, SWITCHES, DIALOGS, MENUS, LISTS, BARS, TOASTS, FILTERS, BUNDLES, VIEWER, SECTION_ICONS }
 
 /**
  * The role table. The two primaries and the colours that carry a meaning are written in [Sk], once,
@@ -98,6 +98,19 @@ enum class SkRole(val key: String, val group: SkGroup, val default: Int, @String
     TOAST_FRAME("toast_frame", SkGroup.TOASTS, Sk.YELLOW, R.string.sk_role_toast_frame),
     TOAST_TEXT("toast_text", SkGroup.TOASTS, Sk.YELLOW, R.string.sk_role_toast_text),
 
+    // Filters: the search field's count, the share bar, the filter row and what unfolds under it
+    FILTER_GROUND("filter_ground", SkGroup.FILTERS, Sk.BLACK, R.string.sk_role_filter_ground),
+    FILTER_BASE("filter_base", SkGroup.FILTERS, Sk.YELLOW, R.string.sk_role_filter_base),
+    FILTER_GROUPS("filter_groups", SkGroup.FILTERS, Sk.LIGHT_BLUE, R.string.sk_role_filter_groups),
+    FILTER_TEXT("filter_text", SkGroup.FILTERS, Sk.YELLOW, R.string.sk_role_filter_text),
+    FILTER_TEXT_OFF("filter_text_off", SkGroup.FILTERS, Sk.DIM_GOLD, R.string.sk_role_filter_text_off),
+    FILTER_COUNT("filter_count", SkGroup.FILTERS, Sk.YELLOW, R.string.sk_role_filter_count),
+    FILTER_TOTAL("filter_total", SkGroup.FILTERS, Sk.DIM_GOLD, R.string.sk_role_filter_total),
+    FILTER_PANEL("filter_panel", SkGroup.FILTERS, Sk.YELLOW, R.string.sk_role_filter_panel),
+    FILTER_HELP("filter_help", SkGroup.FILTERS, Sk.DIM_GOLD, R.string.sk_role_filter_help),
+    FILTER_BADGE_GROUND("filter_badge_ground", SkGroup.FILTERS, Sk.YELLOW, R.string.sk_role_filter_badge_ground),
+    FILTER_BADGE_TEXT("filter_badge_text", SkGroup.FILTERS, Sk.BLACK, R.string.sk_role_filter_badge_text),
+
     // ---- The app's own surfaces. A new surface gets its group in SkGroup, its roles here and its
     // ---- section on the UI page in the same change.
 
@@ -167,6 +180,16 @@ enum class SkSize(val key: String, val group: SkGroup, val default: Int, val min
 
     TOAST_FRAME("toast_frame_width", SkGroup.TOASTS, 125, 0, 800, 25, SkUnit.DP_HUNDREDTHS, R.string.sk_size_toast_frame),
 
+    FILTER_ON("filter_on_width", SkGroup.FILTERS, 300, 0, 800, 25, SkUnit.DP_HUNDREDTHS, R.string.sk_size_filter_on),
+    FILTER_OFF("filter_off_width", SkGroup.FILTERS, 125, 0, 800, 25, SkUnit.DP_HUNDREDTHS, R.string.sk_size_filter_off),
+    FILTER_GLOW("filter_glow", SkGroup.FILTERS, 6, 0, 16, 1, SkUnit.DP, R.string.sk_size_filter_glow),
+    FILTER_BAR("filter_bar", SkGroup.FILTERS, 5, 2, 16, 1, SkUnit.DP, R.string.sk_size_filter_bar),
+    FILTER_BAR_CHOSEN("filter_bar_chosen", SkGroup.FILTERS, 9, 2, 20, 1, SkUnit.DP, R.string.sk_size_filter_bar_chosen),
+    FILTER_BAR_DIM("filter_bar_dim", SkGroup.FILTERS, 38, 0, 100, 2, SkUnit.PERCENT, R.string.sk_size_filter_bar_dim),
+    FILTER_SEGMENT_MIN("filter_segment_min", SkGroup.FILTERS, 14, 4, 40, 1, SkUnit.DP, R.string.sk_size_filter_segment_min),
+    FILTER_PANEL("filter_panel_width", SkGroup.FILTERS, 125, 0, 800, 25, SkUnit.DP_HUNDREDTHS, R.string.sk_size_filter_panel),
+    FILTER_PANEL_RADIUS("filter_panel_radius", SkGroup.FILTERS, 14, 0, 30, 1, SkUnit.DP, R.string.sk_size_filter_panel_radius),
+
     COVER_WIDTH("cover_width", SkGroup.BUNDLES, 150, 90, 320, 10, SkUnit.DP, R.string.sk_size_cover_width),
     COVER_FRAME("cover_frame_width", SkGroup.BUNDLES, 125, 0, 800, 25, SkUnit.DP_HUNDREDTHS, R.string.sk_size_cover_frame),
     KEEP_FRAME("keep_frame_width", SkGroup.BUNDLES, 400, 0, 800, 25, SkUnit.DP_HUNDREDTHS, R.string.sk_size_keep_frame),
@@ -225,6 +248,10 @@ object SkUi {
     private val sizes = mutableStateMapOf<SkSize, Int>()
     private val fonts = mutableStateMapOf<SkFont, String>()
 
+    /** The filters of every screen: what is open, the order of chips and groups, what is pinned ([FILTER] keys). */
+    private val filters = mutableStateMapOf<String, String>()
+    private const val FILTER = "flt_"
+
     /** Bumped by every change: what a theme built from the roles is remembered against. */
     var revision by mutableIntStateOf(0)
         private set
@@ -275,6 +302,8 @@ object SkUi {
         recentColors = csv(p.getString(RECENT, "")).mapNotNull { it.toLongOrNull(16)?.toInt() }
         sectionOrder = csv(p.getString(ORDER, ""))
         openSections = csv(p.getString(OPEN, "")).toSet()
+        filters.clear()
+        p.all.forEach { (k, v) -> if (k.startsWith(FILTER) && v is String) filters[k] = v }
         exportDir = p.getString(EXPORT_DIR, "").orEmpty()
         diagKeepDays = p.getInt(DIAG_KEEP_DAYS, 0).coerceIn(0, DIAG_KEEP_MAX)
         revision++
@@ -357,6 +386,23 @@ object SkUi {
         prefs?.edit()?.putString(OPEN, next.joinToString(","))?.apply()
     }
 
+    /** A setting of a screen's filters, by its name without [FILTER]; null where none is kept. */
+    fun filter(name: String): String? = filters[FILTER + name]
+
+    fun setFilter(name: String, value: String?) {
+        val k = FILTER + name
+        if (value == null) filters.remove(k) else filters[k] = value
+        prefs?.edit()?.apply { if (value == null) remove(k) else putString(k, value) }?.apply()
+    }
+
+    /** The filter chips and groups of every screen back in the order they came in, none pinned; what is open stays. */
+    fun resetFilterOrder() {
+        val gone = filters.keys.filter { it.contains("_order") || it.endsWith("_pins") || it.endsWith("_groups") }
+        val e = prefs?.edit()
+        gone.forEach { filters.remove(it); e?.remove(it) }
+        e?.apply()
+    }
+
     var language: String
         get() = prefs?.getString(LANGUAGE, "").orEmpty()
         set(v) { prefs?.edit()?.putString(LANGUAGE, v)?.commit() }
@@ -389,6 +435,9 @@ object SkUi {
         SkFont.entries.forEach { f -> "f_${f.key}".let { k -> (json.opt(k) as? String)?.let { e.putString(k, it) } ?: e.remove(k) } }
         DIAG_KEEP_DAYS.let { k -> (json.opt(k) as? Number)?.let { e.putInt(k, it.toInt().coerceIn(0, DIAG_KEEP_MAX)) } ?: e.remove(k) }
         listOf(RECENT, ORDER, OPEN, LANGUAGE).forEach { k -> (json.opt(k) as? String)?.let { e.putString(k, it) } }
+        // The filters: those of the file replace those kept here.
+        p.all.keys.filter { it.startsWith(FILTER) }.forEach { e.remove(it) }
+        json.keys().forEach { k -> if (k.startsWith(FILTER) && k.length < 80) (json.opt(k) as? String)?.let { e.putString(k, it.take(2000)) } }
         e.commit()
         load()
     }

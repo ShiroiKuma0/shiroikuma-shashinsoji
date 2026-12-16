@@ -35,6 +35,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Circle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -67,6 +70,9 @@ import shiroikuma.shashinsoji.sk.SkUi
 import shiroikuma.shashinsoji.sk.skPillFrame
 import shiroikuma.shashinsoji.sk.skPillShape
 
+/** The name the bundles screen keeps its filters under. */
+private const val SCREEN = "bundles"
+
 /** The bundles of the open directory: one cover each, the one with most to gain first. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -74,15 +80,23 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val directory = Desk.directory ?: return
     var filter by rememberSaveable { mutableIntStateOf(0) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var rowBottom by remember { mutableFloatStateOf(0f) }
     var tuning by remember { mutableStateOf(false) }
     var forgetting by remember { mutableStateOf(false) }
-    var ordering by remember { mutableStateOf(false) }
     // The groups that are folded, by their names.
     val folded = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
     val scope = rememberCoroutineScope()
     // A bundle with nothing proposed to be cleaned away is not work to be done.
     val open = Desk.bundles.filter { it.doomed.isNotEmpty() }
-    val shown = when (filter) { 1 -> open.filter { it.verdict.nearTie }; 2 -> open.filter { !it.verdict.nearTie }; else -> open }
+    // The search runs off the main thread, a moment after the last letter typed.
+    val hits by androidx.compose.runtime.produceState<Set<String>?>(null, query, Desk.bundles, Desk.tagRound) {
+        if (query.isBlank()) { value = null; return@produceState }
+        kotlinx.coroutines.delay(200)
+        value = Finding.find(context, directory, Desk.bundles, query)
+    }
+    val searched = hits?.let { h -> open.filter { it.key in h } } ?: open
+    val shown = when (filter) { 1 -> searched.filter { it.verdict.nearTie }; 2 -> searched.filter { !it.verdict.nearTie }; else -> searched }
     val note = SkUi.size(SkSize.NOTE_SIZE).sp
     val label = SkUi.size(SkSize.LABEL_SIZE).sp
     Column(Modifier.fillMaxSize()) {
@@ -91,7 +105,6 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
             if (Desk.scanning) directory else stringResource(R.string.bundles_summary, open.size, open.sumOf { it.doomed.size }, SkBackup.humanSize(open.sumOf { it.gain })),
             onBack = onBack,
         ) {
-            if (!Desk.scanning) IconPill(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.order_title), help = stringResource(R.string.help_order), onOpenUi = onOpenUi) { ordering = true }
             if (!Desk.scanning) IconPill(Icons.Rounded.Tune, stringResource(R.string.set_strictness), help = stringResource(R.string.help_strictness), onOpenUi = onOpenUi) { tuning = true }
             MoreMenu(onOpenUi) { close ->
                 // What was gone through: proposed again while this directory is open, or forgotten for good.
@@ -114,51 +127,92 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
                     Box(Modifier.fillMaxWidth(share).height(14.dp).background(SkUi.color(SkRole.PROGRESS)))
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(progress?.let { stringResource(if (closer != null && Desk.facing) R.string.scan_faces else if (closer != null) R.string.scan_closer else R.string.scan_progress, it.done, it.total) } ?: "…", color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note)
+                Text(progress?.let { stringResource(if (closer != null && Desk.facing) R.string.scan_faces else if (closer != null) R.string.scan_closer else if (it.tagging) R.string.scan_tags else R.string.scan_progress, it.done, it.total) } ?: "…", color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note)
                 Spacer(Modifier.height(18.dp))
                 SkPill(stringResource(R.string.scan_stop), icon = Icons.Rounded.Stop, iconTint = SkUi.color(SkRole.ICON_BLOCK), onLongClick = hint(stringResource(R.string.scan_stop), stringResource(R.string.help_stop))) { ScanService.stop(context.applicationContext) }
             }
             return@Column
         }
         val found = Desk.found
-        // The filters, and beside them the two ways on: through all proposals, and into the quarantine. On a narrow screen the latter wrap below.
-        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.align(Alignment.CenterVertically), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(stringResource(R.string.filter_all), filter == 0, help = stringResource(R.string.help_filter_all)) { filter = 0 }
-                FilterChip(stringResource(R.string.filter_ties), filter == 1, SkRole.MARK_TIE, stringResource(R.string.help_filter_ties)) { filter = 1 }
-                FilterChip(stringResource(R.string.filter_sure), filter == 2, SkRole.MARK_SURE, stringResource(R.string.help_filter_sure)) { filter = 2 }
+        val order = AppState.int(AppState.ORDER)
+        val groups = AppState.int(AppState.GROUPS)
+        // The filters, in the one look of the theme: states, groups, order.
+        val base = SkUi.color(SkRole.FILTER_BASE)
+        val blue = SkUi.color(SkRole.FILTER_GROUPS)
+        val ties = searched.count { it.verdict.nearTie }
+        val stateChips = listOf(
+            FChip("state:all", stringResource(R.string.filter_all), Icons.Rounded.Apps, base, filter == 0, searched.size, stringResource(R.string.help_filter_all), tap = { filter = 0 }),
+            FChip("state:ties", stringResource(R.string.filter_ties), Icons.Rounded.Circle, SkUi.color(SkRole.MARK_TIE), filter == 1, ties, stringResource(R.string.help_filter_ties), tap = { filter = if (filter == 1) 0 else 1 }, off = { filter = 0 }),
+            FChip("state:sure", stringResource(R.string.filter_sure), Icons.Rounded.Circle, SkUi.color(SkRole.MARK_SURE), filter == 2, searched.size - ties, stringResource(R.string.help_filter_sure), tap = { filter = if (filter == 2) 0 else 2 }, off = { filter = 0 }),
+        )
+        val groupNames = listOf(R.string.groups_none, R.string.groups_year, R.string.groups_month, R.string.groups_day)
+        val groupHelps = listOf(R.string.help_groups_none, R.string.help_groups_year, R.string.help_groups_month, R.string.help_groups_day)
+        val groupChips = groupNames.indices.map { at ->
+            FChip("groups:$at", stringResource(groupNames[at]), Icons.Rounded.CalendarMonth, blue, groups == at, help = stringResource(groupHelps[at]),
+                tap = { folded.clear(); AppState.set(AppState.GROUPS, at) }, off = { folded.clear(); AppState.set(AppState.GROUPS, 0) })
+        }
+        val orderNames = listOf(R.string.order_gain, R.string.order_oldest, R.string.order_newest)
+        val orderHelps = listOf(R.string.help_order_gain, R.string.help_order_oldest, R.string.help_order_newest)
+        val orderChips = orderNames.indices.map { at ->
+            FChip("order:$at", stringResource(orderNames[at]), Icons.AutoMirrored.Rounded.Sort, base, order == at, help = stringResource(orderHelps[at]),
+                tap = { AppState.set(AppState.ORDER, at) }, off = { AppState.set(AppState.ORDER, 0) })
+        }
+        val tokens = listOfNotNull(stateChips.drop(1).firstOrNull { it.on }, groupChips.drop(1).firstOrNull { it.on }, orderChips.drop(1).firstOrNull { it.on })
+        val clearFilters = { filter = 0; folded.clear(); AppState.set(AppState.GROUPS, 0); AppState.set(AppState.ORDER, 0) }
+        FilterTop(
+            SCREEN, query, { query = it }, stringResource(R.string.filter_search_hint), stringResource(R.string.help_filter_search),
+            found = shown.size, total = open.size, onClearAll = { query = ""; clearFilters() },
+            states = stateChips.drop(1), onState = { k -> filter = when (k) { "state:ties" -> 1; "state:sure" -> 2; else -> 0 } },
+            tokens = tokens, chips = stateChips + groupChips + orderChips, onOpenUi = onOpenUi, rowBottom = { rowBottom = it },
+        )
+        // The photos measured before the search existed are read for it while the bundles are worked on.
+        Desk.searchReading?.let { (done, total) ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.search_reading, done, total), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note, modifier = Modifier.weight(1f))
+                SkPill(stringResource(R.string.scan_stop), icon = Icons.Rounded.Stop, iconTint = SkUi.color(SkRole.ICON_BLOCK), onLongClick = hint(stringResource(R.string.scan_stop), stringResource(R.string.help_stop_search))) { ScanService.stop(context.applicationContext) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                val review = stringResource(R.string.review_open)
-                val reviewHelp = stringResource(R.string.help_review)
-                SkPill(stringResource(R.string.review_go), main = true, icon = Icons.Rounded.Checklist, enabled = open.isNotEmpty(), onLongClick = { Hint.show(review, reviewHelp, onOpenUi) }) { Nav.review = true }
-                val quarantine = stringResource(R.string.quarantine_title)
-                val quarantineHelp = stringResource(R.string.help_quarantine)
-                SkPill(quarantine, destructive = true, icon = Icons.Rounded.Inventory2, onLongClick = { Hint.show(quarantine, quarantineHelp, onOpenUi) }) { Nav.quarantine = true }
-            }
-        }
-        if (found != null) {
-            Text(stringResource(R.string.bundles_facts, found.shots.size, found.moving, found.videos, found.unreadable), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note, modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 6.dp))
-        }
-        if (Desk.again) {
-            Text(stringResource(R.string.again_note), color = SkUi.color(SkRole.MARK_TIE), fontSize = note, modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 6.dp))
-        }
-        if (shiroikuma.shashinsoji.scan.Looker.failed) {
-            Text(stringResource(R.string.bundles_no_model), color = SkUi.color(SkRole.MARK_TIE), fontSize = note, modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 6.dp))
-        }
-        if (shown.isEmpty()) {
-            Text(stringResource(if (open.isEmpty()) R.string.bundles_none else R.string.bundles_none_filtered), color = SkUi.color(SkRole.TEXT_BODY), fontSize = label, modifier = Modifier.padding(16.dp))
-            return@Column
         }
         val gap = SkUi.dp(SkSize.THUMB_GAP) + 6.dp
+        val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope) -> androidx.compose.foundation.lazy.grid.GridItemSpan = { androidx.compose.foundation.lazy.grid.GridItemSpan(it.maxLineSpan) }
         LazyVerticalGrid(
             GridCells.Adaptive(SkUi.dp(SkSize.COVER_WIDTH)), Modifier.fillMaxSize().padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap),
         ) {
+            // The fold-under scrolls away with the list; the search and the row stay.
+            if (filtersOpen(SCREEN)) item(span = full, key = "filters") {
+                FoldUnder(SCREEN, listOf(
+                    FGroup("state", stringResource(R.string.filter_state), Icons.Rounded.Apps, base, stateChips, stringResource(R.string.help_filter_group_state), firstFixed = true),
+                    FGroup("groups", stringResource(R.string.groups_label), Icons.Rounded.CalendarMonth, blue, groupChips, stringResource(R.string.help_filter_group_groups)),
+                    FGroup("order", stringResource(R.string.filter_sort), Icons.AutoMirrored.Rounded.Sort, base, orderChips, stringResource(R.string.help_filter_group_order), lastFixed = true),
+                ), rowBottom, clearFilters, onOpenUi)
+            }
+            // The two ways on keep a line of their own: through all proposals, and into the quarantine.
+            item(span = full, key = "ways") {
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                    val review = stringResource(R.string.review_open)
+                    val reviewHelp = stringResource(R.string.help_review)
+                    SkPill(stringResource(R.string.review_go), main = true, icon = Icons.Rounded.Checklist, enabled = open.isNotEmpty(), onLongClick = { Hint.show(review, reviewHelp, onOpenUi) }) { Nav.review = true }
+                    val quarantine = stringResource(R.string.quarantine_title)
+                    val quarantineHelp = stringResource(R.string.help_quarantine)
+                    SkPill(quarantine, destructive = true, icon = Icons.Rounded.Inventory2, onLongClick = { Hint.show(quarantine, quarantineHelp, onOpenUi) }) { Nav.quarantine = true }
+                }
+            }
+            if (found != null) item(span = full, key = "facts") {
+                Text(stringResource(R.string.bundles_facts, found.shots.size, found.moving, found.videos, found.unreadable), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note, modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 6.dp))
+            }
+            if (Desk.again) item(span = full, key = "again") {
+                Text(stringResource(R.string.again_note), color = SkUi.color(SkRole.MARK_TIE), fontSize = note, modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 6.dp))
+            }
+            if (shiroikuma.shashinsoji.scan.Looker.failed) item(span = full, key = "nomodel") {
+                Text(stringResource(R.string.bundles_no_model), color = SkUi.color(SkRole.MARK_TIE), fontSize = note, modifier = Modifier.padding(horizontal = 4.dp).padding(bottom = 6.dp))
+            }
+            if (shown.isEmpty()) item(span = full, key = "none") {
+                Text(stringResource(if (open.isEmpty()) R.string.bundles_none else R.string.bundles_none_filtered), color = SkUi.color(SkRole.TEXT_BODY), fontSize = label, modifier = Modifier.padding(16.dp))
+            }
             arranged(shown).forEach { period ->
                 val name = period.name
                 val shut = name != null && folded[name] == true
-                if (name != null) item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }, key = "period $name") {
+                if (name != null) item(span = full, key = "period $name") {
                     Row(Modifier.fillMaxWidth().clickable { if (shut) folded.remove(name) else folded[name] = true }.padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(name, color = SkUi.color(SkRole.TEXT_HEADING), fontSize = label, fontWeight = FontWeight.Bold)
                         Text(
@@ -170,25 +224,7 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
                 }
                 if (!shut) items(period.bundles, key = { it.key }) { bundle -> Cover(bundle) { Nav.viewer = null; Nav.bundle = bundle.key } }
             }
-            item { Spacer(Modifier.height(24.dp)) }
-        }
-    }
-    if (ordering) {
-        val order = AppState.int(AppState.ORDER)
-        val groups = AppState.int(AppState.GROUPS)
-        SkDialog(
-            onDismiss = { ordering = false }, title = stringResource(R.string.order_title), icon = Icons.AutoMirrored.Rounded.Sort,
-            buttons = { SkPill(stringResource(R.string.sk_close), main = true) { ordering = false } },
-        ) {
-            Text(stringResource(R.string.order_label), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note)
-            androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 4.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(R.string.order_gain, R.string.order_oldest, R.string.order_newest).forEachIndexed { at, name -> FilterChip(stringResource(name), order == at) { AppState.set(AppState.ORDER, at) } }
-            }
-            Text(stringResource(R.string.groups_label), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note)
-            androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(R.string.groups_none, R.string.groups_year, R.string.groups_month, R.string.groups_day).forEachIndexed { at, name -> FilterChip(stringResource(name), groups == at) { folded.clear(); AppState.set(AppState.GROUPS, at) } }
-            }
-            Text(stringResource(R.string.groups_note), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note, modifier = Modifier.padding(top = 8.dp))
+            item(span = full) { Spacer(Modifier.height(24.dp)) }
         }
     }
     if (forgetting) {
@@ -226,21 +262,6 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
                 Text(stringResource(R.string.byhand_note), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note)
             }
         }
-    }
-}
-
-/** A choice among a few, of which one is on: outlined, the one that is on heavier. */
-@Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-private fun FilterChip(text: String, on: Boolean, dot: SkRole? = null, help: String? = null, onClick: () -> Unit) {
-    val shape = skPillShape()
-    val color = SkUi.color(if (on) SkRole.CHIP_ON else SkRole.CHIP_OFF)
-    Row(
-        Modifier.clip(shape).background(SkUi.color(SkRole.CHIP_GROUND)).skPillFrame(on, color, shape).combinedClickable(onLongClick = help?.let { hint(text, it) }, onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (dot != null) { Box(Modifier.size(10.dp).clip(CircleShape).background(SkUi.color(dot))); Spacer(Modifier.size(6.dp)) }
-        Text(text, color = SkUi.color(SkRole.CHIP_TEXT), fontSize = SkUi.size(SkSize.NOTE_SIZE).sp, fontWeight = if (on) FontWeight.Bold else null, maxLines = 1)
     }
 }
 

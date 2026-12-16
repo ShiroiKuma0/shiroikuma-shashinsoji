@@ -53,11 +53,11 @@ before starting a stage. `CHANGELOG-shiroikuma.md` says what each build brought.
 
 | package | holds |
 | --- | --- |
-| `core` | what is measured in a photo (`Measure`), how photos become bundles (`Grouping`), where a photo's animals and people are and how sharp (`Subjects`), the part judged where there are none — the middle half, set by measuring (`Salient`), how a bundle is judged and its keepers chosen (`Ranking`), what the corrections teach about the weights (`Learning`); pure Kotlin, unit-tested |
+| `core` | what is measured in a photo (`Measure`), how photos become bundles (`Grouping`), where a photo's animals and people are and how sharp (`Subjects`), the part judged where there are none — the middle half, set by measuring (`Salient`), how a bundle is judged and its keepers chosen (`Ranking`), what the corrections teach about the weights (`Learning`), which photo was moved from where (`Moves`), the words the search finds a photo by (`Lookup`), the names of where a photo was taken (`Places`); pure Kotlin, unit-tested |
 | `data` | `Store`: what was measured, the directories read before, what the quarantine holds, the corrections made by hand (SQLite, `soji.db`). `AppState`: the settings of bundling and judging |
 | `scan` | `Scanner`: listing a directory and measuring what is new in it. `Looker`: the model that says what a scene looks like. `Finder`: the model that finds animals and people. `Copies`: files that are the same byte for byte. `Closer`: the closer look at the sharpest candidates of a bundle, at a larger size. It also has the faces read, by `FaceReader`: the two models that find faces and say whether eyes are closed or lowered and how much a face smiles. `ScanService`: the foreground service a reading runs in |
 | `files` | `Access`: the “all files access” and the storages. `Quarantine`: moving photos away, bringing them back, purging |
-| `ui` | `Desk` (the open directory and its bundles), the screens — home and directory chooser, bundles, all proposals in one list, a bundle, its split as proposed, merging it with others, the viewer, two photos compared, the quarantine, the report —, the dialog that says what a control does (`Hint`), the wording of the explanations (`Words`), the picture loader, the section “Cleaning” of the UI page |
+| `ui` | `Desk` (the open directory and its bundles), `Finding` (the search over them), `Filters` (the filter look), the screens — home and directory chooser, bundles, all proposals in one list, a bundle, its split as proposed, merging it with others, the viewer, two photos compared, the quarantine, the report —, the dialog that says what a control does (`Hint`), the wording of the explanations (`Words`), the picture loader, the section “Cleaning” of the UI page |
 | `sk` | the theme: colour roles, sizes, fonts, pills, switches, dialogs, menus, rows, the UI page, Export / Import, app language (from 白い熊 百万瞬間) |
 | `diag` | diagnostics: the index trace (readings) and the work trace (bundling, quarantine), each behind a switch that is off by default |
 
@@ -79,6 +79,22 @@ before starting a stage. `CHANGELOG-shiroikuma.md` says what each build brought.
 - **An explanation names only what was measured.** The finder tells people from animals, and no
   more: every animal is “the animal”. Of a face it says “eyes closed or lowered” — the two cannot be told apart —
   and how much it smiles; never where someone looks.
+- **The search of the bundles screen is as smart as the measures allow** (白い熊, 2026-12-16:
+  “dog, Hawaiʻi, red, smile etc.”). `core/Lookup` turns each photo into words in English,
+  Japanese and Czech at once: the COCO classes the finder is sure of (`Subjects.things` — for the
+  search only; the judging and the explanations still know only “the animal” and people), the
+  colours of the signature, faces that smile or have closed eyes, the place from the file's GPS
+  position (`core/Places`, the asset `places.tsv.gz` from GeoNames, CC BY 4.0, rebuilt by
+  `.scratch/geo/build_places.py`), the date and the file name. What the search needs beyond the
+  measures is kept as `Tags` (columns `things`, `lat`, `lon`, `tagged`); raise `Store.TAGS` when
+  they change — older photos are read again for them alone, not measured again, and only after
+  the bundles are shown (`Scanner.tag`, run by `ScanService` after `Desk.take`): the reading for
+  the search never stands between 白い熊 and the bundles, and its Stop stops it alone.
+- **Every narrowed list uses the theme's filter look** (`ui/Filters`: `FilterTop`, `FoldUnder`):
+  search with count and ✕, share bar of the states, tokens or pinned chips, fold button with its
+  number, the fold-under in two sizes. Its roles and measures are the UI page's section
+  “Filters”; order, pins and what is open are `SkUi.filter` keys (`flt_…`), which travel in the
+  export and are reset by “Reset filter order”.
 - **By default only shots of the same pose are bundled** (白い熊, 2026-12-12, on +003); whole
   events as one bundle are a switch (`AppState.WIDE`), off by default.
 - **The bounds of bundling were set by 白い熊's own photos** (`GroupRule`, 2026-12-12); change
@@ -91,6 +107,12 @@ before starting a stage. `CHANGELOG-shiroikuma.md` says what each build brought.
 - **Moving pictures and videos are left alone**: counted, never bundled, never proposed.
 - **A photo is measured once.** Its row in `soji.db` is good while the file keeps its size and
   its time of change; raise `Store.MEASURE` whenever what is measured, or how, changes.
+- **A photo moved by either app stays the same photo in 写真掃除**: its rows follow the file —
+  by size and time of change (`core/Moves`, in `Scanner.scan`), or by 白い熊 百万瞬間's notice
+  `shiroikuma.shashinsoji.action.MOVED` with the extras `from` and `to` (`data/MovedReceiver`,
+  exported, package-targeted). A vanished photo's row is kept 90 days (`photo.gone`) to be found
+  again; a match that is not one to one takes nothing. Tell the Hyakuman chat before changing
+  the notice.
 - **What was gone through is not shown again** until a photo joins it that the app first saw
   afterwards (`FLAG_SETTLED`, columns `seen` and `settled`, `Grouping.unsettled`). “Show what
   was gone through” in the ⋮ of the bundles screen lifts that until the directory is closed
@@ -115,4 +137,12 @@ before starting a stage. `CHANGELOG-shiroikuma.md` says what each build brought.
   pictures are read at about the size they are shown at.
 - The settings live in the preferences file `shiroikuma_shashinsoji`; the theme’s in
   `shiroikuma_ui`. Both travel in Export / Import.
+- **What the app has measured and recorded is part of the backup** (白い熊, 2026-12-16: “It must
+  be robust, so it's not lost — it should also be part of backup.”): the part “measures” of
+  Export / Import is `soji.db` itself, copied whole by `VACUUM INTO` (`Store.copyTo`). On import
+  it is checked (`Store.sound`), put aside, and takes its place at the next start, before anything
+  opens it (`Store.adopt`); the table `held` is carried over from the live database, because the
+  quarantine is what lies on the phone now, and the database before the import is kept once as
+  `soji-before-restore.db`. A new table belongs in the backup by itself; one that describes the
+  phone as it is now, like `held`, is carried over in `adopt` too.
 - No file written on the phone ends in `.log`.

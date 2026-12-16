@@ -46,6 +46,13 @@
 
         <receiver android:name=".diag.DiagReceiver" android:exported="false" />
 
+        <!-- 白い熊 百万瞬間 says which photos it moved or renamed, so that their rows follow them. -->
+        <receiver android:name=".data.MovedReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="shiroikuma.shashinsoji.action.MOVED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

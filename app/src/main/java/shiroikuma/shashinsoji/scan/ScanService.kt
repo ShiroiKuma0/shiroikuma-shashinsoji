@@ -77,7 +77,14 @@ class ScanService : Service() {
             }
             try {
                 val below = if (intent.hasExtra(EXTRA_BELOW)) intent.getBooleanExtra(EXTRA_BELOW, false) else AppState.bool(AppState.SUBDIRECTORIES, false)
-                Desk.take(app, Scanner.scan(app, directory, below))
+                val found = Scanner.scan(app, directory, below)
+                Desk.take(app, found)
+                // What the search needs of photos measured before it existed is read with the bundles already shown.
+                if (found.untagged.isNotEmpty() && Desk.directory == directory) {
+                    Desk.tagging(directory, 0, found.untagged.size)
+                    Scanner.tag(app, directory, found.untagged) { tags, done -> Desk.tagged(directory, tags, done, found.untagged.size) }
+                    Desk.tagging(directory, null, 0)
+                }
             } catch (_: CancellationException) {
                 Desk.scanStopped(directory)
             } catch (e: Exception) {
@@ -101,7 +108,7 @@ class ScanService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher_monochrome)
             .setContentTitle(words.getString(R.string.scan_notice_title))
-            .setContentText(progress?.let { words.getString(R.string.scan_progress, it.done, it.total) })
+            .setContentText(progress?.let { words.getString(if (it.tagging) R.string.scan_tags else R.string.scan_progress, it.done, it.total) })
             .setProgress(progress?.total ?: 0, progress?.done ?: 0, progress == null)
             .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
             .build()

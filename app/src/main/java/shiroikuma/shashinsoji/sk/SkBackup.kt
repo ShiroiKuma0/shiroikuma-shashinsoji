@@ -36,13 +36,17 @@ object SkBackup {
     private const val FONT_LIMIT = 40 * 1024 * 1024
     private const val JSON_LIMIT = 4 * 1024 * 1024
 
+    /** A database larger than this is not restored. */
+    private const val DATABASE_LIMIT = 4L * 1024 * 1024 * 1024
+
     /** A tickable part of the backup. [id] names its entry in the ZIP. */
     enum class Cat(val id: String, @StringRes val label: Int, val onByDefault: Boolean = true) {
         UI("ui", R.string.sk_backup_cat_ui),
         APP("app", R.string.sk_backup_cat_app),
-        FONTS("fonts", R.string.sk_backup_cat_fonts, onByDefault = false);
+        FONTS("fonts", R.string.sk_backup_cat_fonts, onByDefault = false),
+        MEASURES("measures", R.string.sk_backup_cat_measures);
 
-        val entry: String get() = if (this == FONTS) "fonts/" else "$id.json"
+        val entry: String get() = when (this) { FONTS -> "fonts/"; MEASURES -> shiroikuma.shashinsoji.data.Store.NAME; else -> "$id.json" }
 
         companion object {
             fun ofEntry(name: String): Cat? = entries.firstOrNull { if (it == FONTS) name.startsWith("fonts/") else name == it.entry }
@@ -114,6 +118,18 @@ object SkBackup {
                 when (cat) {
                     Cat.UI -> zip.json(cat.entry, SkUi.toJson())
                     Cat.APP -> zip.json(cat.entry, prefsToJson(context, SkUi.APP_PREFS))
+                    Cat.MEASURES -> {
+                        // A consistent copy, made while the app may be reading a directory.
+                        val copy = File(context.cacheDir, "soji-export.db")
+                        try {
+                            shiroikuma.shashinsoji.data.Store.of(context).copyTo(copy)
+                            zip.putNextEntry(ZipEntry(cat.entry))
+                            copy.inputStream().use { it.copyTo(zip) }
+                            zip.closeEntry()
+                        } finally {
+                            copy.delete()
+                        }
+                    }
                     Cat.FONTS -> SkFonts.dir(context).listFiles().orEmpty().filter { it.isFile && !it.name.endsWith(".part") }.sortedBy { it.name }.forEach { font ->
                         zip.putNextEntry(ZipEntry("fonts/${font.name}"))
                         font.inputStream().use { it.copyTo(zip) }
@@ -179,13 +195,14 @@ object SkBackup {
 
     /**
      * Reads a backup from [input] and returns what to apply; nothing is changed yet except the
-     * font files, which are only added. A file is not trusted: entries are matched by name, sizes
+     * font files, which are only added, and the database, which is put aside for the next start. A file is not trusted: entries are matched by name, sizes
      * are limited, and every value is taken only with the type it states.
      */
     fun read(context: Context, input: InputStream, categories: Set<Cat>): Pending {
         var ui: JSONObject? = null
         var app: JSONObject? = null
         var fonts = false
+        var measures = false
         var known = false
         ZipInputStream(input).use { zip ->
             while (true) {
@@ -201,6 +218,28 @@ object SkBackup {
                 when (cat) {
                     Cat.UI -> ui = readJson(zip)
                     Cat.APP -> app = readJson(zip)
+                    Cat.MEASURES -> {
+                        val part = File(context.cacheDir, "soji-import.db")
+                        part.outputStream().use { out ->
+                            val buffer = ByteArray(65536)
+                            var total = 0L
+                            while (true) {
+                                val n = zip.read(buffer)
+                                if (n < 0) break
+                                total += n
+                                require(total <= DATABASE_LIMIT) { "database too large" }
+                                out.write(buffer, 0, n)
+                            }
+                        }
+                        try {
+                            require(shiroikuma.shashinsoji.data.Store.sound(part)) { "the database in the backup is not sound" }
+                            // Put aside here, off the main thread: it takes its place at the next start, before anything opens it.
+                            shiroikuma.shashinsoji.data.Store.stage(context, part)
+                            measures = true
+                        } finally {
+                            part.delete()
+                        }
+                    }
                     Cat.FONTS -> {
                         // The name alone, never a path out of the fonts directory.
                         val name = File(entry.name).name
@@ -228,17 +267,17 @@ object SkBackup {
             }
         }
         require(known) { "not a backup of this app" }
-        return Pending(ui, app, fonts)
+        return Pending(ui, app, fonts, measures)
     }
 
     /** A backup read and checked, to be applied on the main thread. */
-    class Pending(private val ui: JSONObject?, private val app: JSONObject?, private val fonts: Boolean) {
+    class Pending(private val ui: JSONObject?, private val app: JSONObject?, private val fonts: Boolean, private val measures: Boolean = false) {
         fun apply(context: Context): Restored {
             app?.let { prefsFromJson(context, SkUi.APP_PREFS, it) }
             SkUi.init(context)
             ui?.let { SkUi.fromJson(it); SkLanguage.applyStored(context) }
             if (fonts) SkUi.fontsChanged()
-            return Restored(listOfNotNull(ui, app, fonts.takeIf { it }).size)
+            return Restored(listOfNotNull(ui, app, fonts.takeIf { it }, measures.takeIf { it }).size)
         }
     }
 

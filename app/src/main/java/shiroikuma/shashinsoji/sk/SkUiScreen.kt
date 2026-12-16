@@ -41,6 +41,7 @@ import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.produceState
@@ -172,12 +173,13 @@ fun SkUiScreen(onBack: () -> Unit, onOpenAppSettings: (() -> Unit)?) {
         PageSection("bars", R.string.sk_ui_sec_bars, Icons.Rounded.CallToAction, SkRole.SEC_FRAME, preview = { BarsPreview() }, rows = skGroupRows(SkGroup.BARS)) { GroupSection(SkGroup.BARS) },
         PageSection("toasts", R.string.sk_ui_sec_toasts, Icons.Rounded.Notifications, SkRole.SEC_FLASH, preview = { ToastPreview() }, rows = skGroupRows(SkGroup.TOASTS)) { GroupSection(SkGroup.TOASTS) },
         PageSection("cleaning", R.string.sk_ui_sec_cleaning, Icons.Rounded.CleaningServices, SkRole.SEC_BASE, rows = shiroikuma.shashinsoji.ui.cleaningRows) { shiroikuma.shashinsoji.ui.CleaningSettings() },
+        PageSection("filters", R.string.sk_ui_sec_filters, Icons.Rounded.FilterList, SkRole.SEC_CONTROLS, rows = skGroupRows(SkGroup.FILTERS)) { GroupSection(SkGroup.FILTERS) },
         PageSection("bundles", R.string.sk_ui_sec_bundles, Icons.Rounded.Collections, SkRole.SEC_FRAME, rows = skGroupRows(SkGroup.BUNDLES)) { GroupSection(SkGroup.BUNDLES) },
         PageSection("viewer", R.string.sk_ui_sec_viewer, Icons.Rounded.Photo, SkRole.SEC_BASE, rows = skGroupRows(SkGroup.VIEWER)) { GroupSection(SkGroup.VIEWER) },
         PageSection("diagnostics", R.string.sk_ui_sec_diag, Icons.Rounded.BugReport, SkRole.SEC_WARN, rows = diagRows) { DiagSection() },
         PageSection("section_icons", R.string.sk_ui_sec_section_icons, Icons.Rounded.Category, SkRole.SEC_BASE, preview = { SectionIconsPreview() }, rows = skGroupRows(SkGroup.SECTION_ICONS)) { GroupSection(SkGroup.SECTION_ICONS) },
         PageSection("backup", R.string.sk_ui_sec_backup, Icons.Rounded.ImportExport, SkRole.SEC_REACH, rows = listOf(skRow(R.string.sk_backup_open)), words = listOf(R.string.sk_backup_intro)) { BackupSection() },
-        PageSection("maintenance", R.string.sk_ui_sec_maintenance, Icons.Rounded.Build, SkRole.SEC_WARN, rows = listOf(skRow(R.string.sk_ui_reset_order, R.string.sk_ui_reset_order_note), skRow(R.string.sk_ui_reset_colours, R.string.sk_ui_reset_colours_note), skRow(R.string.sk_ui_reset_all, R.string.sk_ui_reset_all_note))) { MaintenanceSection() },
+        PageSection("maintenance", R.string.sk_ui_sec_maintenance, Icons.Rounded.Build, SkRole.SEC_WARN, rows = listOf(skRow(R.string.sk_ui_reset_order, R.string.sk_ui_reset_order_note), skRow(R.string.sk_ui_reset_filters, R.string.sk_ui_reset_filters_note), skRow(R.string.sk_ui_reset_colours, R.string.sk_ui_reset_colours_note), skRow(R.string.sk_ui_reset_all, R.string.sk_ui_reset_all_note))) { MaintenanceSection() },
     )
     val inOrder = ordered(sections, SkUi.sectionOrder)
     // The search: the index is read once, off the main thread; a tapped hit is gone to below.
@@ -561,6 +563,7 @@ private fun BackupSection() {
 private fun MaintenanceSection() {
     var confirm by remember { mutableStateOf(0) }
     ActionRow(stringResource(R.string.sk_ui_reset_order), Icons.Rounded.RestartAlt, SkRole.ICON_CALL, description = stringResource(R.string.sk_ui_reset_order_note)) { SkUi.resetSectionOrder() }
+    ActionRow(stringResource(R.string.sk_ui_reset_filters), Icons.Rounded.FilterList, SkRole.ICON_CALL, description = stringResource(R.string.sk_ui_reset_filters_note)) { SkUi.resetFilterOrder() }
     ActionRow(stringResource(R.string.sk_ui_reset_colours), Icons.Rounded.RestartAlt, description = stringResource(R.string.sk_ui_reset_colours_note), destructive = true) { confirm = 1 }
     ActionRow(stringResource(R.string.sk_ui_reset_all), Icons.Rounded.DeleteForever, description = stringResource(R.string.sk_ui_reset_all_note), destructive = true) { confirm = 2 }
     if (confirm != 0) {
