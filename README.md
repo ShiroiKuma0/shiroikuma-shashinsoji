@@ -6,7 +6,7 @@
 
 **Cleans up directories of photos in which the same scene was shot many times — for Android, in black and yellow.**
 
-**📥 Latest release: [`0.2.1+000`](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases/latest)** — [all releases »](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases)
+**📥 Latest release: [`0.3.0+000`](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases/latest)** — [all releases »](https://github.com/ShiroiKuma0/shiroikuma-shashinsoji/releases)
 
 </div>
 
@@ -34,11 +34,7 @@ keep, and says why. It is written from scratch, in Kotlin and Jetpack Compose.
   smiles (YuNet, MediaPipe Face Landmarker). It never claims to know where someone looks.
 - **Same files and empty photos.** Files that are the same byte for byte — also across
   directories read before — are a bundle of their own, and so are photos that show nothing.
-- **A search as smart as the measures allow.** “dog”, “Hawaiʻi”, “red”, “smile”, “2025-11” —
-  in English, Japanese and Czech at once: what the finder sees in a photo, its colours, its
-  faces, where it was taken (from its GPS position, with the GeoNames gazetteer kept on the
-  phone), when, and its file name.
-- **Filters in one look.** A search with its count, a bar of close calls and clear bundles,
+- **Filters in one look.** A count of what is shown, a bar of close calls and clear bundles,
   chips that can be carried into a new order and pinned, and a fold-under that stays open.
 - **Review tools.** All proposals in one list, with the clear ones cleaned in one go; two
   photos side by side with linked zoom; a strip of the judged part of every photo.
@@ -63,5 +59,5 @@ not part of the repository. `./gradlew testDebugUnitTest` runs the unit tests.
 ## Licence
 
 GPL-3.0-or-later. See `LICENSE`. The four models and the libraries they run in — DINOv2,
-YOLOX-Nano, YuNet and MediaPipe’s Face Landmarker; ONNX Runtime and MediaPipe Tasks — and the
-GeoNames gazetteer (CC BY 4.0) are named in `licenses/NOTICE.txt`.
+YOLOX-Nano, YuNet and MediaPipe’s Face Landmarker; ONNX Runtime and MediaPipe Tasks — are named
+in `licenses/NOTICE.txt`.
