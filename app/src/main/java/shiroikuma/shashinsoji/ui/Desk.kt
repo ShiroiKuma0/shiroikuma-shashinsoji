@@ -6,7 +6,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import shiroikuma.shashinsoji.core.Grouping
 import shiroikuma.shashinsoji.core.Learning
@@ -82,6 +85,9 @@ fun arranged(bundles: List<Bundle>, order: Int = AppState.int(AppState.ORDER), g
 
 /** The directory that is being worked on: its photos, its bundles, and the reading of it. */
 object Desk {
+    /** Work that must not stop when the screen that started it goes away: cleaning a bundle, learning from it. */
+    val work = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
     var directory by mutableStateOf<String?>(null)
         private set
     var bundles by mutableStateOf<List<Bundle>>(emptyList())
@@ -320,9 +326,11 @@ object Desk {
 
     /**
      * Goes through [bundle]: what is not kept moves to the quarantine, what is kept is marked as
-     * gone through. Where the proposal was changed by hand, the change is written down.
+     * gone through. Where the proposal was changed by hand, the change is written down. [then] runs
+     * on the main thread in the same step that takes the bundle away, so that no frame shows the
+     * screen of a bundle that is no longer there.
      */
-    suspend fun clean(context: Context, bundle: Bundle): Quarantine.Moved = withContext(Dispatchers.IO) {
+    suspend fun clean(context: Context, bundle: Bundle, then: () -> Unit = {}): Quarantine.Moved = withContext(Dispatchers.IO) {
         val app = context.applicationContext
         val store = Store.of(app)
         val verdict: Verdict = bundle.verdict
@@ -337,15 +345,20 @@ object Desk {
         val now = System.currentTimeMillis()
         store.settle(kept, now)
         val gone = doomed.toSet()
-        shots = shots.filter { it.path !in gone || java.io.File(it.path).exists() }
-        settled = settled + kept.associateWith { now }
-        // A photo may be in two bundles — a copy that is kept, and a shot of a scene: whatever holds a photo that is gone now is put away until the bundles are made anew.
-        bundles = bundles.filter { it !== bundle && it.shots.none { shot -> shot.path in gone } }
+        val still = shots.filter { it.path !in gone || java.io.File(it.path).exists() }
+        withContext(Dispatchers.Main) {
+            shots = still
+            settled = settled + kept.associateWith { now }
+            // A photo may be in two bundles — a copy that is kept, and a shot of a scene: whatever holds a photo that is gone now is put away until the bundles are made anew.
+            bundles = bundles.filter { it !== bundle && it.shots.none { shot -> shot.path in gone } }
+            then()
+        }
         directory?.let { of ->
             store.tally(of, moved.count, moved.bytes, 1)
             store.setBundles(of, bundles.count { it.doomed.isNotEmpty() })
         }
-        if (bundle.chosen.isNotEmpty() && bundle.sort == Sort.SCENE) runCatching { learn(app) }
+        // Learning reads every correction: it runs on its own, after the next bundle is already open.
+        if (bundle.chosen.isNotEmpty() && bundle.sort == Sort.SCENE) work.launch(Dispatchers.IO) { runCatching { learn(app) } }
         moved
     }
 }

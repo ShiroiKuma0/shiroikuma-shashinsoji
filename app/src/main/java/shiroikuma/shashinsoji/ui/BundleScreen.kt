@@ -102,13 +102,12 @@ fun BundleScreen(bundle: Bundle, onBack: () -> Unit, onOpenPhoto: (Int) -> Unit)
     fun finish() {
         if (working) return
         working = true
-        scope.launch {
-            val moved = Desk.clean(context, bundle)
+        // Not the screen's own scope: the screen goes away with the bundle, and the cleaning must not go with it.
+        Desk.work.launch {
+            val moved = Desk.clean(context, bundle) { Nav.viewer = null; Nav.bundle = next?.key }
             working = false
             if (moved.count > 0) SkToast.show(context.resources.getQuantityString(R.plurals.toast_cleaned, moved.count, moved.count, SkBackup.humanSize(moved.bytes)))
             if (moved.failed > 0) SkToast.show(context.resources.getQuantityString(R.plurals.toast_clean_failed, moved.failed, moved.failed), long = true)
-            Nav.viewer = null
-            Nav.bundle = next?.key
         }
     }
 

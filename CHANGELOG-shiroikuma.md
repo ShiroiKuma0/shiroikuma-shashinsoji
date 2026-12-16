@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0+001 — 2026-12-16
+
+### 白い熊 写真掃除
+
+- **“Keep all” goes on to the next bundle**, as cleaning a bundle does, instead of back to the
+  bundles screen. What is learned from the change by hand is now worked out after the next
+  bundle is open, and is no longer cut off.
+- Leaving a bundle while its photos are being moved no longer stops the move halfway.
+
 ## 0.3.0+000 — 2026-12-16
 
 ### 白い熊 写真掃除
