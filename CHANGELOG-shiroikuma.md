@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0+000 — 2026-12-16
+
+### 白い熊 写真掃除
+
+- **The search is gone from the bundles screen.** It belongs in 白い熊 百万瞬間 — its main
+  window and Gallery — where it is being built now; 写真掃除 keeps to cleaning.
+  - The filters keep their look. The ✕ that clears them and the count “shown / all” now stand
+    in the filter row, left of the fold button.
+  - Nothing is read for the search any more after a directory is opened.
+- **What was kept for the search is deleted**: the things seen in each photo and where it was
+  taken are removed from the app’s records at the first start, and the space they took is given
+  back. The offline gazetteer of places (2.7 MB) is no longer in the app. A backup from 0.2.0 or
+  0.2.1 still imports; what it holds for the search is dropped.
+- What was measured for judging is unchanged: no photo is measured again.
+
 ## 0.2.1+000 — 2026-12-16
 
 ### 白い熊 写真掃除

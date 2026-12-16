@@ -80,7 +80,6 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val directory = Desk.directory ?: return
     var filter by rememberSaveable { mutableIntStateOf(0) }
-    var query by rememberSaveable { mutableStateOf("") }
     var rowBottom by remember { mutableFloatStateOf(0f) }
     var tuning by remember { mutableStateOf(false) }
     var forgetting by remember { mutableStateOf(false) }
@@ -89,14 +88,7 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     // A bundle with nothing proposed to be cleaned away is not work to be done.
     val open = Desk.bundles.filter { it.doomed.isNotEmpty() }
-    // The search runs off the main thread, a moment after the last letter typed.
-    val hits by androidx.compose.runtime.produceState<Set<String>?>(null, query, Desk.bundles, Desk.tagRound) {
-        if (query.isBlank()) { value = null; return@produceState }
-        kotlinx.coroutines.delay(200)
-        value = Finding.find(context, directory, Desk.bundles, query)
-    }
-    val searched = hits?.let { h -> open.filter { it.key in h } } ?: open
-    val shown = when (filter) { 1 -> searched.filter { it.verdict.nearTie }; 2 -> searched.filter { !it.verdict.nearTie }; else -> searched }
+    val shown = when (filter) { 1 -> open.filter { it.verdict.nearTie }; 2 -> open.filter { !it.verdict.nearTie }; else -> open }
     val note = SkUi.size(SkSize.NOTE_SIZE).sp
     val label = SkUi.size(SkSize.LABEL_SIZE).sp
     Column(Modifier.fillMaxSize()) {
@@ -127,7 +119,7 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
                     Box(Modifier.fillMaxWidth(share).height(14.dp).background(SkUi.color(SkRole.PROGRESS)))
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(progress?.let { stringResource(if (closer != null && Desk.facing) R.string.scan_faces else if (closer != null) R.string.scan_closer else if (it.tagging) R.string.scan_tags else R.string.scan_progress, it.done, it.total) } ?: "…", color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note)
+                Text(progress?.let { stringResource(if (closer != null && Desk.facing) R.string.scan_faces else if (closer != null) R.string.scan_closer else R.string.scan_progress, it.done, it.total) } ?: "…", color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note)
                 Spacer(Modifier.height(18.dp))
                 SkPill(stringResource(R.string.scan_stop), icon = Icons.Rounded.Stop, iconTint = SkUi.color(SkRole.ICON_BLOCK), onLongClick = hint(stringResource(R.string.scan_stop), stringResource(R.string.help_stop))) { ScanService.stop(context.applicationContext) }
             }
@@ -139,11 +131,11 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
         // The filters, in the one look of the theme: states, groups, order.
         val base = SkUi.color(SkRole.FILTER_BASE)
         val blue = SkUi.color(SkRole.FILTER_GROUPS)
-        val ties = searched.count { it.verdict.nearTie }
+        val ties = open.count { it.verdict.nearTie }
         val stateChips = listOf(
-            FChip("state:all", stringResource(R.string.filter_all), Icons.Rounded.Apps, base, filter == 0, searched.size, stringResource(R.string.help_filter_all), tap = { filter = 0 }),
+            FChip("state:all", stringResource(R.string.filter_all), Icons.Rounded.Apps, base, filter == 0, open.size, stringResource(R.string.help_filter_all), tap = { filter = 0 }),
             FChip("state:ties", stringResource(R.string.filter_ties), Icons.Rounded.Circle, SkUi.color(SkRole.MARK_TIE), filter == 1, ties, stringResource(R.string.help_filter_ties), tap = { filter = if (filter == 1) 0 else 1 }, off = { filter = 0 }),
-            FChip("state:sure", stringResource(R.string.filter_sure), Icons.Rounded.Circle, SkUi.color(SkRole.MARK_SURE), filter == 2, searched.size - ties, stringResource(R.string.help_filter_sure), tap = { filter = if (filter == 2) 0 else 2 }, off = { filter = 0 }),
+            FChip("state:sure", stringResource(R.string.filter_sure), Icons.Rounded.Circle, SkUi.color(SkRole.MARK_SURE), filter == 2, open.size - ties, stringResource(R.string.help_filter_sure), tap = { filter = if (filter == 2) 0 else 2 }, off = { filter = 0 }),
         )
         val groupNames = listOf(R.string.groups_none, R.string.groups_year, R.string.groups_month, R.string.groups_day)
         val groupHelps = listOf(R.string.help_groups_none, R.string.help_groups_year, R.string.help_groups_month, R.string.help_groups_day)
@@ -160,25 +152,17 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
         val tokens = listOfNotNull(stateChips.drop(1).firstOrNull { it.on }, groupChips.drop(1).firstOrNull { it.on }, orderChips.drop(1).firstOrNull { it.on })
         val clearFilters = { filter = 0; folded.clear(); AppState.set(AppState.GROUPS, 0); AppState.set(AppState.ORDER, 0) }
         FilterTop(
-            SCREEN, query, { query = it }, stringResource(R.string.filter_search_hint), stringResource(R.string.help_filter_search),
-            found = shown.size, total = open.size, onClearAll = { query = ""; clearFilters() },
+            SCREEN, found = shown.size, total = open.size, onClearAll = clearFilters,
             states = stateChips.drop(1), onState = { k -> filter = when (k) { "state:ties" -> 1; "state:sure" -> 2; else -> 0 } },
             tokens = tokens, chips = stateChips + groupChips + orderChips, onOpenUi = onOpenUi, rowBottom = { rowBottom = it },
         )
-        // The photos measured before the search existed are read for it while the bundles are worked on.
-        Desk.searchReading?.let { (done, total) ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.search_reading, done, total), color = SkUi.color(SkRole.TEXT_NOTE), fontSize = note, modifier = Modifier.weight(1f))
-                SkPill(stringResource(R.string.scan_stop), icon = Icons.Rounded.Stop, iconTint = SkUi.color(SkRole.ICON_BLOCK), onLongClick = hint(stringResource(R.string.scan_stop), stringResource(R.string.help_stop_search))) { ScanService.stop(context.applicationContext) }
-            }
-        }
         val gap = SkUi.dp(SkSize.THUMB_GAP) + 6.dp
         val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope) -> androidx.compose.foundation.lazy.grid.GridItemSpan = { androidx.compose.foundation.lazy.grid.GridItemSpan(it.maxLineSpan) }
         LazyVerticalGrid(
             GridCells.Adaptive(SkUi.dp(SkSize.COVER_WIDTH)), Modifier.fillMaxSize().padding(horizontal = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap),
         ) {
-            // The fold-under scrolls away with the list; the search and the row stay.
+            // The fold-under scrolls away with the list; the share bar and the row stay.
             if (filtersOpen(SCREEN)) item(span = full, key = "filters") {
                 FoldUnder(SCREEN, listOf(
                     FGroup("state", stringResource(R.string.filter_state), Icons.Rounded.Apps, base, stateChips, stringResource(R.string.help_filter_group_state), firstFixed = true),

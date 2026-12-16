@@ -611,11 +611,8 @@
     <string name="handover_photo_alone">Tato fotografie není v žádném svazku.</string>
     <string name="handover_photo_settled">Svazek této fotografie jste již prošli.</string>
     <string name="handover_photo_unread">Tato fotografie není mezi těmi, které byly v tomto adresáři načteny.</string>
-    <string name="scan_tags">Čtení obsahu fotografií pro hledání: %1$d z %2$d</string>
-    <string name="filter_search_hint">Hledat: pes, Havaj, červená, úsměv, 2025…</string>
-    <string name="help_filter_search">Najde svazky podle toho, co je na jejich fotografiích: zvířata, lidé a věci, které v nich aplikace našla, barvy, úsměvy a zavřené oči. Také podle místa pořízení (místo, region, země), podle data (2025, 2025-11, listopad, pátek) a podle názvu souboru. Shodovat se musí každé slovo. Funguje angličtina, japonština i čeština, ať je aplikace v kterémkoli jazyce. Číslo vpravo udává, kolik svazků je zobrazeno a z kolika.</string>
-    <string name="filter_clear_all">Zrušit hledání a všechny filtry</string>
-    <string name="help_filter_clear_all">Vyprázdní hledání a vypne všechny filtry: všechny svazky, bez skupin, nejdřív ty, které uvolní nejvíc místa. Zobrazuje se, jen když je něco zapnuto.</string>
+    <string name="filter_clear_all">Zrušit všechny filtry</string>
+    <string name="help_filter_clear_all">Vypne všechny filtry: všechny svazky, bez skupin, nejdřív ty, které uvolní nejvíc místa. Zobrazuje se, jen když je zapnutý některý filtr. Číslo vedle udává, kolik svazků je zobrazeno a z kolika.</string>
     <string name="filter_none_on">Žádný filtr není zapnutý</string>
     <string name="filter_fold">Filtry</string>
     <string name="help_filter_fold">Rozbalí filtry pod tímto řádkem a znovu je sbalí. Zůstanou otevřené, dokud je nesbalíte, i po zavření aplikace. Malé číslo udává, kolik filtrů je zapnuto.</string>
@@ -628,7 +625,7 @@
     <string name="help_filter_less">Zpět na jeden řádek pro každou skupinu, každý se posouvá do strany.</string>
     <string name="filter_drag_help">Podržte čip a přetáhněte ho: změníte pořadí, nebo ho připnete nahoru do řádku.</string>
     <string name="filter_clear">Zrušit filtry</string>
-    <string name="help_filter_clear">Vypne všechny filtry: všechny svazky, bez skupin, nejdřív ty, které uvolní nejvíc místa. Hledání zůstane.</string>
+    <string name="help_filter_clear">Vypne všechny filtry: všechny svazky, bez skupin, nejdřív ty, které uvolní nejvíc místa.</string>
     <string name="help_filter_group_state">U každého svazku bylo rozhodnutí buď těsné, nebo jasné. Přetažením nadpisu nahoru nebo dolů přesunete celý řádek.</string>
     <string name="help_filter_group_groups">Seskupí svazky podle roku, měsíce nebo dne pořízení. Klepnutím na nadpis skupiny v seznamu ji sbalíte. Přetažením tohoto nadpisu nahoru nebo dolů přesunete celý řádek.</string>
     <string name="help_filter_group_order">Pořadí svazků v rámci každé skupiny. „Další svazek“ se řídí stejným pořadím. Tento řádek zůstává vždy poslední.</string>
@@ -662,7 +659,5 @@
     <string name="sk_size_filter_panel_radius">Zaoblení rozbalené části</string>
     <string name="sk_ui_reset_filters">Obnovit pořadí filtrů</string>
     <string name="sk_ui_reset_filters_note">Čipy filtrů a jejich skupiny se vrátí do původního pořadí a nic nezůstane připnuté v řádku.</string>
-    <string name="search_reading">Hledání: zatím načteno %1$d z %2$d fotografií</string>
-    <string name="help_stop_search">Zastaví čtení fotografií pro hledání. Co už bylo načteno, zůstane, a při příštím otevření adresáře se pokračuje. Do té doby hledání najde jen mezi načtenými fotografiemi.</string>
-    <string name="sk_backup_cat_measures">Co aplikace změřila a zaznamenala (měření, hledání, projité, ruční úpravy, opravy)</string>
+    <string name="sk_backup_cat_measures">Co aplikace změřila a zaznamenala (měření, projité, ruční úpravy, opravy)</string>
 </resources>

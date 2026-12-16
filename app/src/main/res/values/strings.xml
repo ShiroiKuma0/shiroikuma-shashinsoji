@@ -568,11 +568,8 @@
     <string name="handover_photo_alone">This photo is in no bundle.</string>
     <string name="handover_photo_settled">The bundle of this photo was gone through already.</string>
     <string name="handover_photo_unread">This photo is not among those read in this directory.</string>
-    <string name="scan_tags">Reading what the photos show, for the search: %1$d of %2$d</string>
-    <string name="filter_search_hint">Search: dog, Hawaiʻi, red, smile, 2025…</string>
-    <string name="help_filter_search">Finds the bundles by what is in their photos: the animals, people and things the app found in them, the colours, smiling faces and closed eyes. Also by where they were taken (place, region, country), by date (2025, 2025-11, November, Friday) and by file name. Every word must match. English, Japanese and Czech words all work, whatever the language of the app. The count at the right says how many bundles are shown, of how many.</string>
-    <string name="filter_clear_all">Clear the search and every filter</string>
-    <string name="help_filter_clear_all">Empties the search and switches every filter off: all bundles, without groups, the most to gain first. Shown only while something is on.</string>
+    <string name="filter_clear_all">Clear every filter</string>
+    <string name="help_filter_clear_all">Switches every filter off: all bundles, without groups, the most to gain first. Shown only while a filter is on. The count beside it says how many bundles are shown, of how many.</string>
     <string name="filter_none_on">No filter is on</string>
     <string name="filter_fold">Filters</string>
     <string name="help_filter_fold">Unfolds the filters under this row, and folds them again. They stay open until folded, also after the app was closed. The small number counts the filters that are on.</string>
@@ -585,7 +582,7 @@
     <string name="help_filter_less">Back to one line per group, each scrolling sideways.</string>
     <string name="filter_drag_help">Hold a chip and drag it: rearrange, or pin it up in the row.</string>
     <string name="filter_clear">Clear filters</string>
-    <string name="help_filter_clear">Switches every filter off: all bundles, without groups, the most to gain first. The search stays.</string>
+    <string name="help_filter_clear">Switches every filter off: all bundles, without groups, the most to gain first.</string>
     <string name="help_filter_group_state">Each bundle is either a close call or clear. Carry the heading up or down to move the whole line.</string>
     <string name="help_filter_group_groups">Groups the bundles by the year, month or day they were taken. A tap on a group\'s heading in the list folds it. Carry this heading up or down to move the whole line.</string>
     <string name="help_filter_group_order">The order of the bundles, within each group. “Next bundle” follows the same order. It always stays the last line.</string>
@@ -619,7 +616,5 @@
     <string name="sk_size_filter_panel_radius">Roundness of the fold-under</string>
     <string name="sk_ui_reset_filters">Reset filter order</string>
     <string name="sk_ui_reset_filters_note">The filter chips and their groups go back to the order they came in, and nothing stays pinned in the row.</string>
-    <string name="search_reading">Search: %1$d of %2$d photos read so far</string>
-    <string name="help_stop_search">Stops reading the photos for the search. What was read so far is kept, and the next opening of the directory carries on from there. Until then, a search finds only among the photos read.</string>
-    <string name="sk_backup_cat_measures">What the app has measured and recorded (measures, search, what was gone through, changes by hand, corrections)</string>
+    <string name="sk_backup_cat_measures">What the app has measured and recorded (measures, what was gone through, changes by hand, corrections)</string>
 </resources>

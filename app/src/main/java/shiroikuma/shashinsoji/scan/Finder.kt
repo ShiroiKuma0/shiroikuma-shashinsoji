@@ -38,29 +38,19 @@ object Finder {
         }
     }
 
-    /** What the finder saw: the subjects with their detail, and the classes it is sure of ([Subjects.things]); null where it cannot be run. */
-    class Seen(val subjects: FloatArray, val things: IntArray)
-
     /** The subjects of [upright], a picture that stands the right way up, each with its detail; empty where the finder cannot be run. */
-    fun find(context: Context, upright: Picture): FloatArray = see(context, upright)?.subjects ?: FloatArray(0)
-
-    /** The subjects of [upright] and the things in it; null where the finder cannot be run. */
-    fun see(context: Context, upright: Picture): Seen? {
-        val session = session(context) ?: return null
+    fun find(context: Context, upright: Picture): FloatArray {
+        val session = session(context) ?: return FloatArray(0)
         return try {
-            val (frames, things) = answer(session, input, upright)
-            Seen(Subjects.measured(frames, upright), things)
+            Subjects.measured(run(session, input, upright), upright)
         } catch (e: Throwable) {
             if (!failed) { failed = true; Diag.index(context, "finder failed: ${e.javaClass.simpleName} ${e.message}") }
-            null
+            FloatArray(0)
         }
     }
 
     /** One run of the finder in [session], whose input is named [input]: the frames of what it found in [p]. */
-    fun run(session: OrtSession, input: String, p: Picture): FloatArray = answer(session, input, p).first
-
-    /** One run of the finder: the frames of the animals and the people of [p], and the classes it is sure of. */
-    fun answer(session: OrtSession, input: String, p: Picture): Pair<FloatArray, IntArray> {
+    fun run(session: OrtSession, input: String, p: Picture): FloatArray {
         val (rgb, scale) = Subjects.letterbox(p)
         val area = Subjects.SIDE * Subjects.SIDE
         val values = FloatBuffer.allocate(3 * area)
@@ -72,8 +62,7 @@ object Finder {
         return OnnxTensor.createTensor(OrtEnvironment.getEnvironment(), values, longArrayOf(1, 3, Subjects.SIDE.toLong(), Subjects.SIDE.toLong())).use { tensor ->
             session.run(mapOf(input to tensor)).use { result ->
                 @Suppress("UNCHECKED_CAST")
-                val rows = (result[0].value as Array<Array<FloatArray>>)[0]
-                Subjects.frames(rows, scale, p.width, p.height) to Subjects.things(rows)
+                Subjects.frames((result[0].value as Array<Array<FloatArray>>)[0], scale, p.width, p.height)
             }
         }
     }

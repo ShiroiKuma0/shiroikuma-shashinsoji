@@ -31,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,10 +75,10 @@ import shiroikuma.shashinsoji.sk.SkSize
 import shiroikuma.shashinsoji.sk.SkUi
 
 /*
- * The one look of every list that is narrowed (the black-yellow theme, “Filters”): the search
- * field with the count and the ✕ that clears every filter, the share bar of the states, the
- * filter row — what is on as tokens, or the pinned filters, and the fold button with its
- * number —, and the fold-under with one line per group, in two sizes. Chips are carried to
+ * The one look of every list that is narrowed (the black-yellow theme, “Filters”), without a
+ * search: the share bar of the states, the filter row — what is on as tokens, or the pinned
+ * filters, the ✕ that clears every filter, the count and the fold button with its number —,
+ * and the fold-under with one line per group, in two sizes. Chips are carried to
  * reorder them within their group, up into the row to pin them, and back down to unpin them.
  */
 
@@ -235,45 +234,23 @@ private fun Modifier.carried(
     }
 
 /**
- * The head of a narrowed list: the search field, the share bar where the items fall into
- * [states], and the filter row. [rowBottom] hears where the row ends on the screen, so that a
- * chip carried up from the fold-under can be pinned there.
+ * The head of a narrowed list: the share bar where the items fall into [states], and the filter
+ * row with the count “found / total”. [rowBottom] hears where the row ends on the screen, so
+ * that a chip carried up from the fold-under can be pinned there.
  */
 @Composable
 fun FilterTop(
-    screen: String, query: String, onQuery: (String) -> Unit, hint: String, searchHelp: String,
-    found: Int, total: Int, onClearAll: () -> Unit, states: List<FChip>, onState: (String?) -> Unit,
+    screen: String, found: Int, total: Int, onClearAll: () -> Unit, states: List<FChip>, onState: (String?) -> Unit,
     tokens: List<FChip>, chips: List<FChip>, onOpenUi: () -> Unit, rowBottom: (Float) -> Unit,
 ) {
     val note = SkUi.size(SkSize.NOTE_SIZE)
     val label = SkUi.size(SkSize.LABEL_SIZE)
-    val anyOn = tokens.isNotEmpty() || query.isNotEmpty()
+    val anyOn = tokens.isNotEmpty()
     val clearAll = stringResource(R.string.filter_clear_all)
     val clearAllHelp = stringResource(R.string.help_filter_clear_all)
-    // 1. The search field, always there.
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp).clip(CircleShape).background(SkUi.color(SkRole.FILTER_GROUND))
-            .border(SkUi.dp(SkSize.PILL_REGULAR), SkUi.color(SkRole.FIELD_FRAME), CircleShape).padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Rounded.Search, null, tint = SkUi.color(SkRole.ICON_VIEW), modifier = Modifier.size(22.dp).pointerInput(Unit) { detectTapGestures(onLongPress = { Hint.show(hint, searchHelp, onOpenUi) }) })
-        Spacer(Modifier.width(8.dp))
-        Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) Text(hint, color = SkUi.color(SkRole.TEXT_NOTE), fontSize = label.sp, maxLines = 1)
-            BasicTextField(query, onQuery, Modifier.fillMaxWidth(), singleLine = true,
-                textStyle = TextStyle(color = SkUi.color(SkRole.FIELD_TEXT), fontSize = label.sp), cursorBrush = SolidColor(SkUi.color(SkRole.FIELD_CURSOR)))
-        }
-        if (query.isNotEmpty()) Icon(Icons.Rounded.Close, stringResource(R.string.sk_ui_search_clear), tint = SkUi.color(SkRole.ICON_BUTTON),
-            modifier = Modifier.clip(CircleShape).clickable { onQuery("") }.padding(6.dp).size(18.dp))
-        if (anyOn) Icon(Icons.Rounded.Close, clearAll, tint = SkUi.color(SkRole.FILTER_TEXT),
-            modifier = Modifier.padding(start = 2.dp).clip(CircleShape).border(1.dp, SkUi.color(SkRole.FILTER_PANEL), CircleShape)
-                .pointerInput(Unit) { detectTapGestures(onTap = { onClearAll() }, onLongPress = { Hint.show(clearAll, clearAllHelp, onOpenUi) }) }.padding(3.dp).size(14.dp))
-        Text("$found", color = SkUi.color(SkRole.FILTER_COUNT), fontSize = label.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
-        Text(" / $total", color = SkUi.color(SkRole.FILTER_TOTAL), fontSize = note.sp, modifier = Modifier.padding(end = 6.dp))
-    }
-    // 2. The share bar.
+    // 1. The share bar.
     if (states.isNotEmpty()) ShareBar(states, onState, onOpenUi)
-    // 3. The filter row: what is on, or what is pinned; the fold button at the right.
+    // 2. The filter row: what is on, or what is pinned; the clear-all ✕, the count and the fold button at the right.
     val open = filtersOpen(screen)
     Row(
         Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp).onGloballyPositioned { rowBottom(it.boundsInRoot().bottom) },
@@ -288,6 +265,11 @@ fun FilterTop(
                 PinnedRow(screen, chips, onOpenUi)
             }
         }
+        if (anyOn) Icon(Icons.Rounded.Close, clearAll, tint = SkUi.color(SkRole.FILTER_TEXT),
+            modifier = Modifier.padding(start = 4.dp).clip(CircleShape).border(1.dp, SkUi.color(SkRole.FILTER_PANEL), CircleShape)
+                .pointerInput(Unit) { detectTapGestures(onTap = { onClearAll() }, onLongPress = { Hint.show(clearAll, clearAllHelp, onOpenUi) }) }.padding(3.dp).size(14.dp))
+        Text("$found", color = SkUi.color(SkRole.FILTER_COUNT), fontSize = label.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
+        Text(" / $total", color = SkUi.color(SkRole.FILTER_TOTAL), fontSize = note.sp, modifier = Modifier.padding(end = 8.dp))
         FoldButton(open, tokens.size, onOpenUi) { SkUi.setFilter("${screen}_open", if (open) null else "1") }
     }
 }

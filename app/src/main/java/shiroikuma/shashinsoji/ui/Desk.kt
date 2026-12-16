@@ -25,9 +25,6 @@ import shiroikuma.shashinsoji.scan.ScanService
 
 /** Shots of one scene, judged, with what was changed by hand. */
 class Bundle(val shots: List<Shot>, keep: Int, private val closer: Map<String, Float> = emptyMap(), private val faces: Map<String, shiroikuma.shashinsoji.core.FaceRead> = emptyMap(), val sort: Sort = Sort.SCENE) {
-    /** What was read in the faces of the photo at [path], where they were read. */
-    fun facesOf(path: String): shiroikuma.shashinsoji.core.FaceRead? = faces[path]
-
     /** What the bundle is known by: its first photo, and what it is where it is not shots of a scene. */
     val key: String = (if (sort == Sort.SCENE) "" else sort.name + ":") + shots.first().path
 
@@ -102,29 +99,6 @@ object Desk {
     var facing by mutableStateOf(false)
         private set
 
-    /** How far the reading for the search is, done and of how many; null when none is running. */
-    var searchReading by mutableStateOf<Pair<Int, Int>?>(null)
-        private set
-
-    /** Raised whenever photos were read for the search, so that a search runs again. */
-    var tagRound by mutableIntStateOf(0)
-        private set
-
-    /** What the search finds each photo of the open directory by, where it was read. */
-    val tags = java.util.concurrent.ConcurrentHashMap<String, shiroikuma.shashinsoji.data.Tags>()
-
-    /** The reading for the search of [of] has [done] photos of [total], or ended where [done] is null. */
-    fun tagging(of: String, done: Int?, total: Int) { if (of != directory) return; searchReading = done?.let { it to total } }
-
-    /** Photos of [of] read for the search: their words are made anew. */
-    fun tagged(of: String, read: Map<String, shiroikuma.shashinsoji.data.Tags>, done: Int, total: Int) {
-        if (of != directory) return
-        tags.putAll(read)
-        Finding.renew(read.keys)
-        searchReading = done to total
-        tagRound++
-    }
-
     /** Why the last reading ended early; null when it did not. */
     var trouble by mutableStateOf<String?>(null)
 
@@ -152,8 +126,6 @@ object Desk {
         trouble = null
         again = false
         scanning = true
-        searchReading = null
-        tags.clear()
         ScanService.start(context.applicationContext, directory, below)
     }
 
@@ -167,10 +139,7 @@ object Desk {
     fun wentThrough(path: String): Boolean = !again && path in settled
 
     fun close(context: Context) {
-        if (scanning || searchReading != null) ScanService.stop(context.applicationContext)
-        searchReading = null
-        tags.clear()
-        Finding.forget()
+        if (scanning) ScanService.stop(context.applicationContext)
         directory = null
         bundles = emptyList()
         found = null
@@ -184,8 +153,6 @@ object Desk {
         shots = result.shots
         settled = result.settled
         seen = result.seen
-        tags.clear()
-        tags.putAll(result.tags)
         byHand = withContext(Dispatchers.IO) { Store.of(context).byHand() }
         found = result
         regroup(context)
@@ -195,9 +162,9 @@ object Desk {
         places++
     }
 
-    fun scanStopped(of: String) { if (of != directory) return; scanning = false; searchReading = null; if (found == null) directory = null }
+    fun scanStopped(of: String) { if (of != directory) return; scanning = false; if (found == null) directory = null }
 
-    fun scanFailed(of: String, e: Exception) { if (of != directory) return; scanning = false; searchReading = null; trouble = e.message ?: e.javaClass.simpleName; if (found == null) directory = null }
+    fun scanFailed(of: String, e: Exception) { if (of != directory) return; scanning = false; trouble = e.message ?: e.javaClass.simpleName; if (found == null) directory = null }
 
     /**
      * Puts the photos together anew, by the rule as it is set now and by what was put together by

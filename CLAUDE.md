@@ -53,11 +53,11 @@ before starting a stage. `CHANGELOG-shiroikuma.md` says what each build brought.
 
 | package | holds |
 | --- | --- |
-| `core` | what is measured in a photo (`Measure`), how photos become bundles (`Grouping`), where a photo's animals and people are and how sharp (`Subjects`), the part judged where there are none — the middle half, set by measuring (`Salient`), how a bundle is judged and its keepers chosen (`Ranking`), what the corrections teach about the weights (`Learning`), which photo was moved from where (`Moves`), the words the search finds a photo by (`Lookup`), the names of where a photo was taken (`Places`); pure Kotlin, unit-tested |
+| `core` | what is measured in a photo (`Measure`), how photos become bundles (`Grouping`), where a photo's animals and people are and how sharp (`Subjects`), the part judged where there are none — the middle half, set by measuring (`Salient`), how a bundle is judged and its keepers chosen (`Ranking`), what the corrections teach about the weights (`Learning`), which photo was moved from where (`Moves`); pure Kotlin, unit-tested |
 | `data` | `Store`: what was measured, the directories read before, what the quarantine holds, the corrections made by hand (SQLite, `soji.db`). `AppState`: the settings of bundling and judging |
 | `scan` | `Scanner`: listing a directory and measuring what is new in it. `Looker`: the model that says what a scene looks like. `Finder`: the model that finds animals and people. `Copies`: files that are the same byte for byte. `Closer`: the closer look at the sharpest candidates of a bundle, at a larger size. It also has the faces read, by `FaceReader`: the two models that find faces and say whether eyes are closed or lowered and how much a face smiles. `ScanService`: the foreground service a reading runs in |
 | `files` | `Access`: the “all files access” and the storages. `Quarantine`: moving photos away, bringing them back, purging |
-| `ui` | `Desk` (the open directory and its bundles), `Finding` (the search over them), `Filters` (the filter look), the screens — home and directory chooser, bundles, all proposals in one list, a bundle, its split as proposed, merging it with others, the viewer, two photos compared, the quarantine, the report —, the dialog that says what a control does (`Hint`), the wording of the explanations (`Words`), the picture loader, the section “Cleaning” of the UI page |
+| `ui` | `Desk` (the open directory and its bundles), `Filters` (the filter look), the screens — home and directory chooser, bundles, all proposals in one list, a bundle, its split as proposed, merging it with others, the viewer, two photos compared, the quarantine, the report —, the dialog that says what a control does (`Hint`), the wording of the explanations (`Words`), the picture loader, the section “Cleaning” of the UI page |
 | `sk` | the theme: colour roles, sizes, fonts, pills, switches, dialogs, menus, rows, the UI page, Export / Import, app language (from 白い熊 百万瞬間) |
 | `diag` | diagnostics: the index trace (readings) and the work trace (bundling, quarantine), each behind a switch that is off by default |
 
@@ -79,20 +79,14 @@ before starting a stage. `CHANGELOG-shiroikuma.md` says what each build brought.
 - **An explanation names only what was measured.** The finder tells people from animals, and no
   more: every animal is “the animal”. Of a face it says “eyes closed or lowered” — the two cannot be told apart —
   and how much it smiles; never where someone looks.
-- **The search of the bundles screen is as smart as the measures allow** (白い熊, 2026-12-16:
-  “dog, Hawaiʻi, red, smile etc.”). `core/Lookup` turns each photo into words in English,
-  Japanese and Czech at once: the COCO classes the finder is sure of (`Subjects.things` — for the
-  search only; the judging and the explanations still know only “the animal” and people), the
-  colours of the signature, faces that smile or have closed eyes, the place from the file's GPS
-  position (`core/Places`, the asset `places.tsv.gz` from GeoNames, CC BY 4.0, rebuilt by
-  `.scratch/geo/build_places.py`), the date and the file name. What the search needs beyond the
-  measures is kept as `Tags` (columns `things`, `lat`, `lon`, `tagged`); raise `Store.TAGS` when
-  they change — older photos are read again for them alone, not measured again, and only after
-  the bundles are shown (`Scanner.tag`, run by `ScanService` after `Desk.take`): the reading for
-  the search never stands between 白い熊 and the bundles, and its Stop stops it alone.
+- **This app has no search** (白い熊, 2026-12-16: the search by content — “dog, Hawaiʻi, red,
+  smile” — belongs in 白い熊 百万瞬間, its main window and Gallery, not here). It was built in
+  0.2.0 and taken out again in the next version; `Store.VERSION` 11 drops its columns. Its code
+  stays in the history (commit `e6d89b9`: `core/Lookup`, `core/Places`, `ui/Finding`, the asset
+  `places.tsv.gz`) for the Hyakuman chat; do not bring it back here.
 - **Every narrowed list uses the theme's filter look** (`ui/Filters`: `FilterTop`, `FoldUnder`):
-  search with count and ✕, share bar of the states, tokens or pinned chips, fold button with its
-  number, the fold-under in two sizes. Its roles and measures are the UI page's section
+  share bar of the states, tokens or pinned chips, the ✕ that clears them, count and fold button
+  with its number, the fold-under in two sizes. Its roles and measures are the UI page's section
   “Filters”; order, pins and what is open are `SkUi.filter` keys (`flt_…`), which travel in the
   export and are reset by “Reset filter order”.
 - **By default only shots of the same pose are bundled** (白い熊, 2026-12-12, on +003); whole

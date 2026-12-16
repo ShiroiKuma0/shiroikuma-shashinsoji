@@ -124,27 +124,6 @@ object Subjects {
         return out
     }
 
-    /** How sure the finder must be of a thing for the search to find the photo by it. */
-    private const val SURE_THING = 0.45f
-
-    /**
-     * What the finder saw in the photo, for the search only: the classes of COCO ([index] of
-     * [kind]) it is sure of among its answers [rows], each once, in the order of their numbers.
-     * The judging still knows only animals and people.
-     */
-    fun things(rows: Array<FloatArray>): IntArray {
-        val seen = java.util.TreeSet<Int>()
-        rows.forEach { row ->
-            val there = row[4]
-            if (there < SURE_THING) return@forEach
-            var best = -1
-            var sure = 0f
-            for (c in 5 until row.size) if (row[c] > sure) { sure = row[c]; best = c - 5 }
-            if (best >= 0 && sure * there >= SURE_THING) seen += best
-        }
-        return seen.toIntArray()
-    }
-
     /** [subjects] with the detail of every frame measured in [p], the upright picture they were found in. */
     fun measured(subjects: FloatArray, p: Picture): FloatArray {
         val out = subjects.copyOf()

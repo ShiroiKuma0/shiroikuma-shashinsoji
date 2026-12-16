@@ -28,17 +28,7 @@ class Row(
     val settledAt: Long = 0,
     /** When its file was found missing; 0 while it is there. */
     val gone: Long = 0,
-    /** What the search finds it by; null where that was not read yet, or read by an older [Store.TAGS]. */
-    val tags: Tags? = null,
 )
-
-/**
- * What the search finds a photo by, besides what is measured for judging it: the classes of
- * COCO the finder is sure of, and where the photo was taken (NaN where the file does not say).
- */
-class Tags(val things: IntArray, val lat: Double, val lon: Double) {
-    val placed: Boolean get() = !lat.isNaN() && !lon.isNaN()
-}
 
 /** A directory that was read before. */
 class Place(val path: String, val scanned: Long, val photos: Int, val bundles: Int)
@@ -58,9 +48,7 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, NA
         /** Raised with every change of what is measured or how: rows of an older [MEASURE] are measured again. */
         const val MEASURE = 3
 
-        /** Raised with every change of what [Tags] hold or how they are read: older ones are read again. */
-        const val TAGS = 1
-        const val VERSION = 10
+        const val VERSION = 11
         const val NAME = "soji.db"
 
         /** A database taken from a backup, waiting for the next start of the app to take the place of [NAME]. */
@@ -140,9 +128,7 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, NA
     }
 
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE photo (path TEXT PRIMARY KEY, dir TEXT NOT NULL, bytes INTEGER, modified INTEGER, taken INTEGER, width INTEGER, height INTEGER, rotation INTEGER, flags INTEGER, measure INTEGER, hash INTEGER, signature BLOB, tiles BLOB, high REAL, low REAL, mean REAL, contrast REAL, noise REAL, look BLOB, subjects BLOB, seen INTEGER NOT NULL DEFAULT 0, settled INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0, things TEXT, lat REAL, lon REAL, tagged INTEGER NOT NULL DEFAULT 0)")
-        db.execSQL("CREATE INDEX photo_dir ON photo (dir)")
-        db.execSQL("CREATE INDEX photo_file ON photo (bytes, modified)")
+        photo(db, "photo")
         db.execSQL("CREATE TABLE place (path TEXT PRIMARY KEY, scanned INTEGER, photos INTEGER, bundles INTEGER)")
         db.execSQL("CREATE TABLE held (id INTEGER PRIMARY KEY AUTOINCREMENT, stored TEXT NOT NULL, original TEXT NOT NULL, bytes INTEGER, moved INTEGER, batch INTEGER)")
         // Every time the proposal was changed by hand before a bundle was cleaned: what a later build learns from.
@@ -152,6 +138,25 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, NA
         faces(db)
         digest(db)
         tally(db)
+    }
+
+    /** The table of what was measured in each photo, under [name], with its indexes. */
+    private fun photo(db: SQLiteDatabase, name: String) {
+        db.execSQL("CREATE TABLE $name (path TEXT PRIMARY KEY, dir TEXT NOT NULL, bytes INTEGER, modified INTEGER, taken INTEGER, width INTEGER, height INTEGER, rotation INTEGER, flags INTEGER, measure INTEGER, hash INTEGER, signature BLOB, tiles BLOB, high REAL, low REAL, mean REAL, contrast REAL, noise REAL, look BLOB, subjects BLOB, seen INTEGER NOT NULL DEFAULT 0, settled INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0)")
+        if (name == "photo") {
+            db.execSQL("CREATE INDEX photo_dir ON photo (dir)")
+            db.execSQL("CREATE INDEX photo_file ON photo (bytes, modified)")
+        }
+    }
+
+    /** Whether the database lost much in its upgrade, and is to be made small again once it is open. */
+    @Volatile private var compact = false
+
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        if (!compact || db.isReadOnly) return
+        compact = false
+        runCatching { db.execSQL("VACUUM") }
     }
 
     private fun digest(db: SQLiteDatabase) {
@@ -257,12 +262,16 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, NA
             db.execSQL("ALTER TABLE photo ADD COLUMN gone INTEGER NOT NULL DEFAULT 0")
             db.execSQL("CREATE INDEX photo_file ON photo (bytes, modified)")
         }
-        if (from < 10) {
-            // What the search finds a photo by: read for every photo when its directory is next read.
-            db.execSQL("ALTER TABLE photo ADD COLUMN things TEXT")
-            db.execSQL("ALTER TABLE photo ADD COLUMN lat REAL")
-            db.execSQL("ALTER TABLE photo ADD COLUMN lon REAL")
-            db.execSQL("ALTER TABLE photo ADD COLUMN tagged INTEGER NOT NULL DEFAULT 0")
+        if (from == 10) {
+            // The search moved to 白い熊 百万瞬間: what it found the photos by (the columns things, lat, lon, tagged) is removed, and the space it took given back.
+            val kept = "path, dir, bytes, modified, taken, width, height, rotation, flags, measure, hash, signature, tiles, high, low, mean, contrast, noise, look, subjects, seen, settled, gone"
+            photo(db, "photo_kept")
+            db.execSQL("INSERT INTO photo_kept ($kept) SELECT $kept FROM photo")
+            db.execSQL("DROP TABLE photo")
+            db.execSQL("ALTER TABLE photo_kept RENAME TO photo")
+            db.execSQL("CREATE INDEX photo_dir ON photo (dir)")
+            db.execSQL("CREATE INDEX photo_file ON photo (bytes, modified)")
+            compact = true
         }
     }
 
@@ -304,41 +313,14 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, NA
     fun rows(dirs: Collection<String>): Map<String, Row> {
         val out = HashMap<String, Row>()
         dirs.forEach { dir ->
-            readableDatabase.rawQuery("SELECT path, bytes, modified, taken, width, height, rotation, flags, hash, signature, tiles, high, low, mean, contrast, noise, look, subjects, seen, settled, gone, things, lat, lon, tagged FROM photo WHERE dir = ? AND measure = ?", arrayOf(dir, MEASURE.toString())).use { c ->
+            readableDatabase.rawQuery("SELECT path, bytes, modified, taken, width, height, rotation, flags, hash, signature, tiles, high, low, mean, contrast, noise, look, subjects, seen, settled, gone FROM photo WHERE dir = ? AND measure = ?", arrayOf(dir, MEASURE.toString())).use { c ->
                 while (c.moveToNext()) {
                     val measured = Measured(c.getLong(8), floats(c.getBlob(9)), floats(c.getBlob(10)), c.getFloat(11), c.getFloat(12), c.getFloat(13), c.getFloat(14), c.getFloat(15), look(c.getBlob(16)), floats(c.getBlob(17)))
-                    out[c.getString(0)] = Row(Shot(c.getString(0), c.getLong(1), c.getLong(3), c.getInt(4), c.getInt(5), c.getInt(6), measured), c.getLong(2), c.getInt(7), c.getLong(18), c.getLong(19), c.getLong(20), tags(c, 21))
+                    out[c.getString(0)] = Row(Shot(c.getString(0), c.getLong(1), c.getLong(3), c.getInt(4), c.getInt(5), c.getInt(6), measured), c.getLong(2), c.getInt(7), c.getLong(18), c.getLong(19), c.getLong(20))
                 }
             }
         }
         return out
-    }
-
-    /** The tags in the columns things, lat, lon, tagged from [at] on; null where they are not of this [TAGS]. */
-    private fun tags(c: android.database.Cursor, at: Int): Tags? {
-        if (c.getInt(at + 3) != TAGS) return null
-        val things = c.getString(at).orEmpty().split(',').mapNotNull { it.toIntOrNull() }.toIntArray()
-        return Tags(things, if (c.isNull(at + 1)) Double.NaN else c.getDouble(at + 1), if (c.isNull(at + 2)) Double.NaN else c.getDouble(at + 2))
-    }
-
-    private fun ContentValues.putTags(tags: Tags?) {
-        if (tags == null) { putNull("things"); putNull("lat"); putNull("lon"); put("tagged", 0); return }
-        put("things", tags.things.joinToString(","))
-        if (tags.placed) { put("lat", tags.lat); put("lon", tags.lon) } else { putNull("lat"); putNull("lon") }
-        put("tagged", TAGS)
-    }
-
-    /** Writes the tags of photos that have rows, by path. */
-    fun putTags(tags: Map<String, Tags>) {
-        if (tags.isEmpty()) return
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            tags.forEach { (path, t) -> db.update("photo", ContentValues().apply { putTags(t) }, "path = ?", arrayOf(path)) }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
     }
 
     fun put(rows: List<Row>) {
@@ -354,7 +336,7 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, NA
                     put("path", s.path); put("dir", java.io.File(s.path).parent.orEmpty()); put("bytes", s.bytes); put("modified", row.modified); put("taken", s.taken)
                     put("width", s.width); put("height", s.height); put("rotation", s.rotation); put("flags", row.flags); put("measure", MEASURE)
                     put("hash", m.hash); put("signature", floats(m.signature)); put("tiles", floats(m.tiles)); put("high", m.clippedHigh); put("low", m.clippedLow)
-                    put("mean", m.mean); put("contrast", m.contrast); put("noise", m.noise); put("look", look(m.look)); put("subjects", floats(m.subjects)); put("seen", if (row.seen > 0) row.seen else now); put("settled", row.settledAt); putTags(row.tags)
+                    put("mean", m.mean); put("contrast", m.contrast); put("noise", m.noise); put("look", look(m.look)); put("subjects", floats(m.subjects)); put("seen", if (row.seen > 0) row.seen else now); put("settled", row.settledAt)
                 }, SQLiteDatabase.CONFLICT_REPLACE)
             }
             db.setTransactionSuccessful()

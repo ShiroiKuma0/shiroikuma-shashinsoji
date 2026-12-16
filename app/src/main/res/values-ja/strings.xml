@@ -539,11 +539,8 @@
     <string name="handover_photo_alone">この写真はどの束にも入っていません。</string>
     <string name="handover_photo_settled">この写真の束は確認済みです。</string>
     <string name="handover_photo_unread">この写真は、このディレクトリで読み取った写真の中にありません。</string>
-    <string name="scan_tags">検索のために写真の内容を読み取り中: %1$d / %2$d</string>
-    <string name="filter_search_hint">検索: 犬、ハワイ、赤、笑顔、2025…</string>
-    <string name="help_filter_search">写真に写っているもので束を探します。写真の中に見つかった動物、人物、物、色、笑顔、閉じた目で探せます。撮影場所（地名、地域、国）、日付（2025、2025-11、11月、金曜日）、ファイル名でも探せます。すべての語に一致する束が表示されます。アプリの言語にかかわらず、英語、日本語、チェコ語のどれでも検索できます。右の数字は、表示中の束の数と全体の数です。</string>
-    <string name="filter_clear_all">検索とすべての絞り込みを解除</string>
-    <string name="help_filter_clear_all">検索を空にし、すべての絞り込みを解除します。すべての束を、まとまりに分けずに、片付く量の多い順に表示します。何かが有効なときだけ表示されます。</string>
+    <string name="filter_clear_all">すべての絞り込みを解除</string>
+    <string name="help_filter_clear_all">すべての絞り込みを解除します。すべての束を、まとまりに分けずに、片付く量の多い順に表示します。絞り込みが有効なときだけ表示されます。横の数字は、表示中の束の数と全体の数です。</string>
     <string name="filter_none_on">絞り込みなし</string>
     <string name="filter_fold">絞り込み</string>
     <string name="help_filter_fold">この行の下に絞り込みを開き、もう一度押すと閉じます。閉じるまで開いたままで、アプリを閉じても保たれます。小さな数字は有効な絞り込みの数です。</string>
@@ -556,7 +553,7 @@
     <string name="help_filter_less">項目ごとに1行の表示に戻します。各行は横にスクロールします。</string>
     <string name="filter_drag_help">チップを長押ししてドラッグすると、並べ替えたり、上の行に固定したりできます。</string>
     <string name="filter_clear">絞り込みを解除</string>
-    <string name="help_filter_clear">すべての絞り込みを解除します。すべての束を、まとまりに分けずに、片付く量の多い順に表示します。検索はそのままです。</string>
+    <string name="help_filter_clear">すべての絞り込みを解除します。すべての束を、まとまりに分けずに、片付く量の多い順に表示します。</string>
     <string name="help_filter_group_state">束はすべて、僅差か明確のどちらかです。見出しを上下にドラッグすると、行ごと移動できます。</string>
     <string name="help_filter_group_groups">撮影された年、月、日で束をまとめます。一覧でまとまりの見出しをタップすると折りたためます。この見出しを上下にドラッグすると、行ごと移動できます。</string>
     <string name="help_filter_group_order">各まとまりの中での束の順序です。「次の束」も同じ順序に従います。この行は常に最後です。</string>
@@ -590,7 +587,5 @@
     <string name="sk_size_filter_panel_radius">展開部分の角の丸み</string>
     <string name="sk_ui_reset_filters">絞り込みの順序をリセット</string>
     <string name="sk_ui_reset_filters_note">絞り込みのチップと行を最初の順序に戻し、行への固定もすべて外します。</string>
-    <string name="search_reading">検索: %2$d 枚のうち %1$d 枚を読み取り済み</string>
-    <string name="help_stop_search">検索のための写真の読み取りを止めます。読み取った分は保たれ、次にこのディレクトリを開いたときに続きから読みます。それまでは、読み取った写真の中だけを検索します。</string>
-    <string name="sk_backup_cat_measures">アプリが測ったものと記録 (測定値、検索、確認済み、手で行った変更、修正)</string>
+    <string name="sk_backup_cat_measures">アプリが測ったものと記録 (測定値、確認済み、手で行った変更、修正)</string>
 </resources>
