@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,9 +95,20 @@ class FChip(
     val help: String,
     /** A tap on the chip. */
     val tap: () -> Unit,
-    /** The ✕ of its token. */
-    val off: () -> Unit = tap,
+    /** The ✕ of its token; null for a token that always stands in the row (the order chosen), has no ✕ and is no filter. */
+    val off: (() -> Unit)? = tap,
+    /** A tap on its token in the row; null where a tap there does nothing. The sorting goes on to the next order. */
+    val turn: (() -> Unit)? = null,
 )
+
+/** A token in the filter row: tapped it turns where it can (the order), held it says what it does. */
+@Composable
+private fun Token(t: FChip, onOpenUi: () -> Unit) {
+    val now by rememberUpdatedState(t)
+    ChipFace(t, token = true, modifier = Modifier.pointerInput(t.key) {
+        detectTapGestures(onTap = { now.turn?.invoke() }, onLongPress = { Hint.show(now.label, now.help, onOpenUi) })
+    })
+}
 
 /** A line of the fold-under: the group's icon and name in its colour, then its chips. */
 class FGroup(
@@ -145,7 +157,7 @@ private fun ChipFace(chip: FChip, lifted: Boolean = false, token: Boolean = fals
     val icon = with(LocalDensity.current) { (note * 1.2f).sp.toDp() }
     Row(
         modifier.graphicsLayer { if (lifted) { scaleX = 1.1f; scaleY = 1.1f } }.filterGlow(on, chip.color).clip(CircleShape).background(SkUi.color(SkRole.FILTER_GROUND))
-            .border(SkUi.dp(if (on) SkSize.FILTER_ON else SkSize.FILTER_OFF), chip.color, CircleShape).padding(start = 9.dp, end = if (token) 5.dp else 11.dp, top = 4.dp, bottom = 4.dp),
+            .border(SkUi.dp(if (on) SkSize.FILTER_ON else SkSize.FILTER_OFF), chip.color, CircleShape).padding(start = 9.dp, end = if (token && chip.off != null) 5.dp else 11.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         chip.icon?.let { Icon(it, null, tint = chip.color, modifier = Modifier.size(icon)); Spacer(Modifier.width(5.dp)) }
@@ -154,7 +166,8 @@ private fun ChipFace(chip: FChip, lifted: Boolean = false, token: Boolean = fals
             Box(Modifier.padding(horizontal = 7.dp).width(1.dp).height(icon).background(chip.color))
             Text("$n", color = SkUi.color(if (on) SkRole.FILTER_TEXT else SkRole.FILTER_TEXT_OFF), fontSize = (note - 1).sp, fontWeight = if (on) FontWeight.Bold else null, maxLines = 1)
         }
-        if (token) Icon(Icons.Rounded.Close, stringResource(R.string.filter_token_off), tint = SkUi.color(SkRole.FILTER_TEXT), modifier = Modifier.padding(start = 4.dp).clip(CircleShape).clickable { chip.off() }.padding(3.dp).size(icon))
+        val off = chip.off
+        if (token && off != null) Icon(Icons.Rounded.Close, stringResource(R.string.filter_token_off), tint = SkUi.color(SkRole.FILTER_TEXT), modifier = Modifier.padding(start = 4.dp).clip(CircleShape).clickable { off() }.padding(3.dp).size(icon))
     }
 }
 
@@ -245,9 +258,14 @@ fun FilterTop(
 ) {
     val note = SkUi.size(SkSize.NOTE_SIZE)
     val label = SkUi.size(SkSize.LABEL_SIZE)
-    val anyOn = tokens.isNotEmpty()
+    // What is on and can be switched off, and what always stands in the row (the order chosen).
+    val real = tokens.filter { it.off != null }
+    val standing = tokens.filter { it.off == null }
+    val anyOn = real.isNotEmpty()
     val clearAll = stringResource(R.string.filter_clear_all)
     val clearAllHelp = stringResource(R.string.help_filter_clear_all)
+    // The gestures below are started once: they read what is current through these.
+    val clearNow by rememberUpdatedState(onClearAll)
     // 1. The share bar.
     if (states.isNotEmpty()) ShareBar(states, onState, onOpenUi)
     // 2. The filter row: what is on, or what is pinned; the clear-all ✕, the count and the fold button at the right.
@@ -257,9 +275,17 @@ fun FilterTop(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) {
-            if (tokens.isNotEmpty()) {
+            if (real.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    tokens.forEach { t -> key(t.key) { ChipFace(t, token = true, modifier = Modifier.pointerInput(t.key) { detectTapGestures(onLongPress = { Hint.show(t.label, t.help, onOpenUi) }) }) } }
+                    tokens.forEach { t -> key(t.key) { Token(t, onOpenUi) } }
+                }
+            } else if (standing.isNotEmpty()) {
+                // The order chosen stands first, the pinned filters follow it.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(start = 6.dp, top = 9.dp, bottom = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        standing.forEach { t -> key(t.key) { Token(t, onOpenUi) } }
+                    }
+                    PinnedRow(screen, chips.filter { c -> standing.none { it.key == c.key } }, onOpenUi, quiet = true)
                 }
             } else {
                 PinnedRow(screen, chips, onOpenUi)
@@ -267,16 +293,17 @@ fun FilterTop(
         }
         if (anyOn) Icon(Icons.Rounded.Close, clearAll, tint = SkUi.color(SkRole.FILTER_TEXT),
             modifier = Modifier.padding(start = 4.dp).clip(CircleShape).border(1.dp, SkUi.color(SkRole.FILTER_PANEL), CircleShape)
-                .pointerInput(Unit) { detectTapGestures(onTap = { onClearAll() }, onLongPress = { Hint.show(clearAll, clearAllHelp, onOpenUi) }) }.padding(3.dp).size(14.dp))
+                .pointerInput(Unit) { detectTapGestures(onTap = { clearNow() }, onLongPress = { Hint.show(clearAll, clearAllHelp, onOpenUi) }) }.padding(3.dp).size(14.dp))
         Text("$found", color = SkUi.color(SkRole.FILTER_COUNT), fontSize = label.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp))
         Text(" / $total", color = SkUi.color(SkRole.FILTER_TOTAL), fontSize = note.sp, modifier = Modifier.padding(end = 8.dp))
-        FoldButton(open, tokens.size, onOpenUi) { SkUi.setFilter("${screen}_open", if (open) null else "1") }
+        // Whether it is open is read when tapped, never kept from when the button was first drawn.
+        FoldButton(open, real.size, onOpenUi) { SkUi.setFilter("${screen}_open", if (filtersOpen(screen)) null else "1") }
     }
 }
 
 /** The pinned filters, shown in the row while nothing is on: a tap switches one on; carried, they reorder, and carried down they are unpinned. */
 @Composable
-private fun PinnedRow(screen: String, chips: List<FChip>, onOpenUi: () -> Unit) {
+private fun PinnedRow(screen: String, chips: List<FChip>, onOpenUi: () -> Unit, quiet: Boolean = false) {
     val haptic = LocalHapticFeedback.current
     val byKey = chips.associateBy { it.key }
     val keys = pinned(screen).filter { it in byKey }
@@ -287,7 +314,8 @@ private fun PinnedRow(screen: String, chips: List<FChip>, onOpenUi: () -> Unit) 
     val note = SkUi.size(SkSize.NOTE_SIZE)
     val away = with(LocalDensity.current) { 40.dp.toPx() }
     if (order.isEmpty()) {
-        Text(stringResource(R.string.filter_none_on), color = SkUi.color(SkRole.FILTER_HELP), fontSize = note.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp, vertical = 14.dp))
+        // Where a token stands before it, the row says nothing more.
+        if (!quiet) Text(stringResource(R.string.filter_none_on), color = SkUi.color(SkRole.FILTER_HELP), fontSize = note.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp, vertical = 14.dp))
         return
     }
     Row(Modifier.horizontalScroll(rememberScrollState(), enabled = carry == null).padding(horizontal = 6.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -295,9 +323,10 @@ private fun PinnedRow(screen: String, chips: List<FChip>, onOpenUi: () -> Unit) 
             val chip = byKey[k] ?: return@forEach
             key(k) {
                 val lifted = carry?.key == k
+                val now by rememberUpdatedState(chip)
                 Box(
                     Modifier.zIndex(if (lifted) 1f else 0f).carried(k, bounds, { carry }, { carry = it }, fixed = false, haptic = haptic,
-                        onTap = chip.tap, onHold = { Hint.show(chip.label, chip.help, onOpenUi) },
+                        onTap = { now.tap() }, onHold = { Hint.show(now.label, now.help, onOpenUi) },
                         onMove = { at -> order = reordered(order, k, at, bounds) },
                         onDrop = { at ->
                             val start = bounds[k]
@@ -436,9 +465,10 @@ fun FoldUnder(screen: String, groups: List<FGroup>, rowBottom: Float, onClearFil
             Text(stringResource(R.string.filter_drag_help), color = SkUi.color(SkRole.FILTER_HELP), fontSize = (note - 2).sp, maxLines = 2, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
             val clear = stringResource(R.string.filter_clear)
             val clearHelp = stringResource(R.string.help_filter_clear)
+            val clearNow by rememberUpdatedState(onClearFilters)
             ChipFace(
                 FChip("clear", clear, Icons.Rounded.Close, SkUi.color(SkRole.FILTER_BASE), false, help = clearHelp, tap = {}),
-                modifier = Modifier.pointerInput(Unit) { detectTapGestures(onTap = { onClearFilters() }, onLongPress = { Hint.show(clear, clearHelp, onOpenUi) }) },
+                modifier = Modifier.pointerInput(Unit) { detectTapGestures(onTap = { clearNow() }, onLongPress = { Hint.show(clear, clearHelp, onOpenUi) }) },
             )
         }
     }
@@ -468,6 +498,7 @@ private fun GroupChips(screen: String, group: FGroup, wide: Boolean, rowBottom: 
     var carry by remember { mutableStateOf<Carry?>(null) }
     val bounds = remember { HashMap<String, Rect>() }
     val byKey = group.chips.associateBy { it.key }
+    val bottom by rememberUpdatedState(rowBottom)
     val scroll = rememberScrollState()
     // On opening, the line shows its chosen chip.
     LaunchedEffect(wide) {
@@ -483,12 +514,14 @@ private fun GroupChips(screen: String, group: FGroup, wide: Boolean, rowBottom: 
             val chip = byKey[k] ?: return@forEach
             key(k) {
                 val lifted = carry?.key == k
+                // The gesture is started once: it reads the chip and the row's end as they are now.
+                val now by rememberUpdatedState(chip)
                 Box(
                     Modifier.zIndex(if (lifted) 1f else 0f).carried(k, bounds, { carry }, { carry = it }, fixed = k == fixed, haptic = haptic,
-                        onTap = chip.tap, onHold = { Hint.show(chip.label, chip.help, onOpenUi) },
-                        onMove = { at -> if (at.y >= rowBottom) { val next = reordered(order, k, at, bounds); order = if (fixed != null) listOf(fixed) + next.filter { it != fixed } else next } },
+                        onTap = { now.tap() }, onHold = { Hint.show(now.label, now.help, onOpenUi) },
+                        onMove = { at -> if (at.y >= bottom) { val next = reordered(order, k, at, bounds); order = if (fixed != null) listOf(fixed) + next.filter { it != fixed } else next } },
                         onDrop = { at ->
-                            if (at.y < rowBottom) pin(screen, k)
+                            if (at.y < bottom) pin(screen, k)
                             SkUi.setFilter(name, order.joinToString(","))
                         }),
                 ) {

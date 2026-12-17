@@ -590,9 +590,9 @@
     <string name="help_groups_year">The bundles grouped by the year they were taken.</string>
     <string name="help_groups_month">The bundles grouped by the month they were taken.</string>
     <string name="help_groups_day">The bundles grouped by the day they were taken.</string>
-    <string name="help_order_gain">The bundles that free the most space first.</string>
-    <string name="help_order_oldest">The bundles taken earliest first.</string>
-    <string name="help_order_newest">The bundles taken last first.</string>
+    <string name="help_order_gain">The bundles that free the most space first. Tapped while chosen, it goes on to the next order.</string>
+    <string name="help_order_oldest">The bundles taken earliest first. Tapped while chosen, it goes on to the next order.</string>
+    <string name="help_order_newest">The bundles taken last first. Tapped while chosen, it goes on to the next order.</string>
     <string name="sk_ui_sec_filters">Filters</string>
     <string name="sk_role_filter_ground">Ground of chips and tokens</string>
     <string name="sk_role_filter_base">Base filters: All, the order, the fold button</string>

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0+002 — 2026-12-17
+
+### 白い熊 写真掃除
+
+- **The fold button folds the filters away again.** It used to open them only.
+- **The order chosen always stands in the filter row**, “Most to gain first” included. The
+  first order has no ✕ and counts as no filter.
+- **A tap on the order chosen goes on to the next one** — most to gain, oldest, newest, and
+  round again —, on its pill in the row as in the fold-under.
+- Pinning a chip by carrying it up into the row, and the two buttons that clear the filters,
+  always act on the screen as it is now.
+
 ## 0.3.0+001 — 2026-12-16
 
 ### 白い熊 写真掃除

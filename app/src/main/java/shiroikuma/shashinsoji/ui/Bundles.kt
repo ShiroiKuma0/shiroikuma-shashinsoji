@@ -145,11 +145,16 @@ fun BundlesScreen(onOpenUi: () -> Unit, onBack: () -> Unit) {
         }
         val orderNames = listOf(R.string.order_gain, R.string.order_oldest, R.string.order_newest)
         val orderHelps = listOf(R.string.help_order_gain, R.string.help_order_oldest, R.string.help_order_newest)
+        // A tap on the order already chosen goes on to the next one, round again after the last.
+        val nextOrder = { AppState.set(AppState.ORDER, (AppState.int(AppState.ORDER) + 1) % orderNames.size) }
         val orderChips = orderNames.indices.map { at ->
             FChip("order:$at", stringResource(orderNames[at]), Icons.AutoMirrored.Rounded.Sort, base, order == at, help = stringResource(orderHelps[at]),
-                tap = { AppState.set(AppState.ORDER, at) }, off = { AppState.set(AppState.ORDER, 0) })
+                tap = { if (AppState.int(AppState.ORDER) == at) nextOrder() else AppState.set(AppState.ORDER, at) },
+                // The first order is no filter: it stands in the row without a ✕.
+                off = if (at == 0) null else ({ AppState.set(AppState.ORDER, 0) }), turn = nextOrder)
         }
-        val tokens = listOfNotNull(stateChips.drop(1).firstOrNull { it.on }, groupChips.drop(1).firstOrNull { it.on }, orderChips.drop(1).firstOrNull { it.on })
+        // The order chosen always stands in the row, last.
+        val tokens = listOfNotNull(stateChips.drop(1).firstOrNull { it.on }, groupChips.drop(1).firstOrNull { it.on }, orderChips.firstOrNull { it.on })
         val clearFilters = { filter = 0; folded.clear(); AppState.set(AppState.GROUPS, 0); AppState.set(AppState.ORDER, 0) }
         FilterTop(
             SCREEN, found = shown.size, total = open.size, onClearAll = clearFilters,

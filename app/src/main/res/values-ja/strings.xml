@@ -561,9 +561,9 @@
     <string name="help_groups_year">撮影された年ごとに束をまとめます。</string>
     <string name="help_groups_month">撮影された月ごとに束をまとめます。</string>
     <string name="help_groups_day">撮影された日ごとに束をまとめます。</string>
-    <string name="help_order_gain">片付く量の最も多い束から表示します。</string>
-    <string name="help_order_oldest">撮影日時が古い束から表示します。</string>
-    <string name="help_order_newest">撮影日時が新しい束から表示します。</string>
+    <string name="help_order_gain">片付く量の最も多い束から表示します。選択中にタップすると、次の並び順に切り替わります。</string>
+    <string name="help_order_oldest">撮影日時が古い束から表示します。選択中にタップすると、次の並び順に切り替わります。</string>
+    <string name="help_order_newest">撮影日時が新しい束から表示します。選択中にタップすると、次の並び順に切り替わります。</string>
     <string name="sk_ui_sec_filters">絞り込み</string>
     <string name="sk_role_filter_ground">チップとトークンの背景</string>
     <string name="sk_role_filter_base">基本の絞り込み: すべて、並べ替え、開閉ボタン</string>

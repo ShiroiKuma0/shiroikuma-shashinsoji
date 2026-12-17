@@ -633,9 +633,9 @@
     <string name="help_groups_year">Svazky seskupené podle roku pořízení.</string>
     <string name="help_groups_month">Svazky seskupené podle měsíce pořízení.</string>
     <string name="help_groups_day">Svazky seskupené podle dne pořízení.</string>
-    <string name="help_order_gain">Nejdřív svazky, které uvolní nejvíc místa.</string>
-    <string name="help_order_oldest">Nejdřív nejstarší svazky.</string>
-    <string name="help_order_newest">Nejdřív nejnovější svazky.</string>
+    <string name="help_order_gain">Nejdřív svazky, které uvolní nejvíc místa. Klepnutím na zvolené řazení přejdete na další.</string>
+    <string name="help_order_oldest">Nejdřív nejstarší svazky. Klepnutím na zvolené řazení přejdete na další.</string>
+    <string name="help_order_newest">Nejdřív nejnovější svazky. Klepnutím na zvolené řazení přejdete na další.</string>
     <string name="sk_ui_sec_filters">Filtry</string>
     <string name="sk_role_filter_ground">Pozadí čipů a tokenů</string>
     <string name="sk_role_filter_base">Základní filtry: Vše, pořadí, tlačítko rozbalení</string>
